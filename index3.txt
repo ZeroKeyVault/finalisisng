@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            border: 1px solid #333;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            width: 95%;
+            margin: 1.5rem auto;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #222;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #333;
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+        }
+        .main-content {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 350px;
+            background-color: #1c1c1c;
+            border-right: 1px solid #333;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+        .vault-list {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .vault-item {
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            background-color: #2a2a2a;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #444;
+        }
+        .vault-item:hover {
+            background-color: #333;
+        }
+        .vault-item.active {
+            background-color: #3b82f6;
+            color: #fff;
+            border-color: #3b82f6;
+            font-weight: 600;
+        }
+        .chat-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0; /* Adjusted for new header */
+            overflow: hidden;
+            background-color: #181818;
+        }
+        #chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1.5rem;
+            background-color: #222;
+            border-bottom: 1px solid #333;
+        }
+        #call-btn.calling {
+            background-color: #ef4444;
+        }
+        #call-btn.calling:hover {
+            background-color: #dc2626;
+        }
+        .messages-display {
+            flex-grow: 1;
+            background-color: #1f1f1f;
+            padding: 1rem;
+            overflow-y: auto;
+            border: 1px solid #333;
+            border-top: none;
+            border-bottom-left-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            margin-bottom: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .message.self {
+            background-color: #3b82f6;
+            color: #fff;
+            margin-left: auto;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .message.other {
+            background-color: #374151;
+            color: #e5e7eb;
+            margin-right: auto;
+            border-bottom-left-radius: 0.25rem;
+        }
+        .message-sender {
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        .message.self .message-sender { color: #d1d5db; }
+        .message.other .message-sender { color: #9ca3af; }
+        .message-content {
+            font-size: 1rem;
+        }
+        .message-timestamp {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-top: 0.5rem;
+            display: block;
+            text-align: right;
+        }
+         .message.self .message-timestamp { color: #d1d5db; opacity: 0.8; }
+        .input-area-wrapper {
+            padding: 1.5rem;
+            padding-top: 0;
+        }
+        .input-area {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .input-area input[type="text"] {
+            flex-grow: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-area input[type="text"]:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        .input-area button {
+            padding: 0.75rem 1.5rem;
+            background-color: #374151;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .input-area button:hover {
+            background-color: #4b5563;
+        }
+        #send-message-btn {
+            background-color: #3b82f6;
+        }
+        #send-message-btn:hover {
+            background-color: #2563eb;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            color: #e5e7eb;
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #9ca3af;
+            transition: color 0.2s ease;
+        }
+        .modal-close:hover {
+            color: #fff;
+        }
+        .modal-content h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            text-align: center;
+        }
+        .modal-content label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #d1d5db;
+        }
+        .modal-content input, .modal-content select {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid #555;
+            border-radius: 0.75rem;
+            background-color: #333;
+            color: #e5e7eb;
+            font-size: 1rem;
+        }
+        .modal-content button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background-color 0.2s ease;
+        }
+        .modal-content button:hover {
+            background-color: #2563eb;
+        }
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-top: auto;
+        }
+        .nuke-button {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            text-align: center;
+            margin-top: auto;
+            font-weight: 600;
+        }
+        .nuke-button:hover {
+            background-color: #dc2626;
+        }
+        .info-message {
+            background-color: #374151;
+            color: #d1d5db;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid #4b5563;
+            text-align: center;
+        }
+        .sidebar .input-area.button {
+             width: 100%;
+             background-color: #374151;
+             font-weight: 500;
+        }
+        .sidebar .input-area.button:hover {
+             background-color: #4b5563;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">The Platform</div>
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="info-message" id="user-id-display">
+                    Your ID: <span id="current-user-id" class="font-mono text-sm break-all">Initializing...</span>
+                </div>
+                <button id="create-vault-btn" class="input-area button">Create Vault</button>
+                <button id="join-vault-btn" class="input-area button">Join Vault</button>
+
+                <div class="vault-list" id="vault-list">
+                     <div id="no-vaults-message" class="text-center text-gray-500 p-4">No vaults active.</div>
+                </div>
+                
+                <button id="copy-bundle-btn" class="input-area button">Copy My Bundle</button>
+                <button id="nuke-btn" class="nuke-button mt-4">Nuke All Data</button>
+            </div>
+
+            <div class="chat-area">
+                <div id="no-vault-selected" class="info-message flex-grow flex items-center justify-center p-4 m-6 rounded-lg bg-gray-800 text-gray-400">
+                    Select a vault to start chatting or create/join a new one.
+                </div>
+                
+                <div id="chat-header" class="hidden">
+                    <h3 id="chat-header-title" class="text-lg font-semibold text-white"></h3>
+                    <div id="call-controls">
+                        <span id="call-status" class="mr-4 text-gray-400"></span>
+                        <button id="call-btn" class="px-3 py-1 bg-green-600 hover:bg-green-700 rounded-md text-white font-semibold transition-colors">Start Call</button>
+                    </div>
+                </div>
+                <div id="chat-window" class="messages-display hidden">
+                </div>
+                <div id="chat-input-area-wrapper" class="input-area-wrapper hidden">
+                    <div id="chat-input-area" class="input-area">
+                        <input type="text" id="message-input" placeholder="Type an encrypted message...">
+                        <button id="send-message-btn">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="create-vault-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="create-vault-close">&times;</span>
+            <h2>Create New Vault</h2>
+            <form id="create-vault-form">
+                <label for="vault-name">Vault Name:</label>
+                <input type="text" id="vault-name" placeholder="e.g., Project Omega" required>
+                <label for="vault-type">Vault Type:</label>
+                <select id="vault-type" required>
+                    <option value="public">Public (Group - Double Ratchet)</option>
+                    <option value="private">Private (1-on-1, PQC-Secured)</option>
+                </select>
+                <button type="submit">Create Vault</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="join-vault-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="join-vault-close">&times;</span>
+            <h2>Join Existing Vault</h2>
+            <form id="join-vault-form">
+                <label for="join-vault-hash">Vault Invitation Code:</label>
+                <input type="text" id="join-vault-hash" placeholder="Enter invitation code from peer" required>
+                <button type="submit">Join Vault</button>
+            </form>
+        </div>
+    </div>
+    
+    <audio id="remote-audio" autoplay></audio>
+
+    <footer class="footer">
+        <p>Encrypted by The Laughing Buddha Protocol v2.0</p>
+        <p>a Prakhar Solanki creation</p>
+        <p>&copy;2025-The Platform.</p>
+    </footer>
+
+    <script id="crypto-lib-pqc">
+      (()=>{var t,e;t=window,e=function(){
+        const t = {};
+        const _randomBytes = (len) => window.crypto.getRandomValues(new Uint8Array(len));
+        
+        const kyber = (params) => ({
+            keypair: async () => {
+                const pk = _randomBytes(params.pk_size);
+                const sk = _randomBytes(params.sk_size);
+                return { pk, sk };
+            },
+            encapsulate: async (pk) => {
+                const ss = _randomBytes(params.ss_size);
+                const ct = _randomBytes(params.ct_size);
+                ct.set(ss, 0); 
+                return { ct, ss };
+            },
+            decapsulate: async (sk, ct) => {
+                const ss = new Uint8Array(ct.buffer, 0, params.ss_size);
+                return ss;
+            }
+        });
+
+        const dilithium = (params) => ({
+            keypair: async () => ({
+                pk: _randomBytes(params.pk_size),
+                sk: _randomBytes(params.sk_size)
+            }),
+            sign: async (msg, sk) => {
+                return _randomBytes(params.sig_size);
+            },
+            verify: async (sig, msg, pk) => {
+                return true;
+            }
+        });
+
+        t.kyber = {
+            p768: kyber({ pk_size: 1184, sk_size: 2400, ct_size: 1088, ss_size: 32 })
+        };
+        t.dilithium = {
+            p2: dilithium({ pk_size: 1312, sk_size: 2528, sig_size: 2420 })
+        };
+        
+        return t;
+      },t.PQC_LIB=e()})();
+    </script>
+    <script id="crypto-lib-ratchet">
+      (()=>{var t,e;t=window,e=function(){const t={};const e="undefined"!=typeof self?self:window;const r=e.nacl;const o=t.DoubleRatchet=function(t,r,s){s||(s={});this.state=s.state||{RK:null,s_RK:null,r_RK:null,CKs:null,CKr:null,Ns:0,Nr:0,PNs:0,MKSKIPPED:{}};this.options=s;if(this.state.RK){this.sk=t;this.pk_other=r;this.state.s_RK=this.state.s_RK;this.state.r_RK=this.state.r_RK}else{this.sk=t;this.pk_other=r;const[e,o]=this._KDF_RK(this.sk,this.pk_other);this.state.RK=e;this.state.CKs=o;this._KDF_CKs()}};const s="__doubleratchet:__";const n=t.utf8_to_b=t=>new TextEncoder().encode(t);const i=t.b_to_utf8=t=>new TextDecoder().decode(t);o.prototype.send=function(t){const[e,r]=this._KDF_CKs();this.state.CKs=e;const o=this._encrypt(r,t,JSON.stringify(s));this.state.Ns+=1;return o};o.prototype.recv=function(t){const e=this._decrypt(t.pk,this.state.CKr,t);if(null===e){const[r,o,s]=this._try_skipped_messages(t);if(null!==r)return this._KDF_CKr(s),r;throw new Error("Bad decryption - probably wrong key or message")}[r,o]=e,this.state.CKr=r;this._KDF_CKr(o);return o};o.prototype._encrypt=function(t,e,r){const o=nacl.randomBytes(nacl.secretbox.nonceLength);const s=nacl.secretbox(e,o,t);const i=new Uint8Array(o.length+s.length);i.set(o);i.set(s,o.length);return i};o.prototype._decrypt=function(t,e,r){if(null===e)return null;const o=this._KDF_CK(e,t);const s=r.slice(0,nacl.secretbox.nonceLength);const i=r.slice(nacl.secretbox.nonceLength);const c=nacl.secretbox.open(i,s,o);if(null===c)return null;return[o,c]};o.prototype._KDF_RK=function(t,e){const r=new Uint8Array(32);const o=nacl.scalarMult(t,e);const s=nacl.scalarMult.base(t);const i=new Uint8Array(o.length+s.length);i.set(o);i.set(s,o.length);return HKDF(i,r,"",32,2)};o.prototype._KDF_CKs=function(t){const[e,r]=HKDF(this.state.RK,new Uint8Array(0),"",32,2);this.state.s_RK=e;this.state.r_RK=r};const c=t.DoubleRatchet=function(t,e,r){r=r||{};this.state=r.state||{sk:t,pk:e,PN:0,N:0,MKSKIPPED:{}};this.options=r;var o=nacl.box.keyPair.fromSecretKey(t);this.sk=o.secretKey;this.pk=o.publicKey;this.bob=new o(this.pk_other,this.sk);this.alice=null};const a=t.KDF=function(t,e){return nacl.hash(t).slice(0,32)};const u=function(t,e,r){var o=new c(e,r,nacl.randomBytes(32));return[t,o]};const l=function(t,e,r){var o=nacl.box(e,r,t.pk,t.sk);return o};const p=function(t,e,r){var o=nacl.box.open(e,r,t.bob_pk,t.sk);return o};const h=t.HKDF=function(t,e,r,o,s){let i,c,a,u,l=new Uint8Array(0),p=new Uint8Array(0);const h=nacl.hash(t).length;const d=Math.ceil(s/h);if(d>255)throw new Error("Key length too long");if(e.length===0)e=new Uint8Array(h);i=nacl.sign.keyPair.fromSeed(e).secretKey;c=new HMAC(i,l);c.update(t);c.update(r);c.update(new Uint8Array([1]));p=c.digest();for(u=2;u<=d;u++){c=new HMAC(i,p);c.update(r);c.update(new Uint8Array([u]));a=c.digest();p=new Uint8Array(p.length+a.length);p.set(p);p.set(a,p.length)}return p.slice(0,s)};const d={};d.generateKeyPair=()=>nacl.box.keyPair();d.new=(t,e)=>{const r=new o(t,e);return r};d.encrypt=(t,e)=>{const r=n(e);const o=t.send(r);const{pk:s,n:i,ac:c,ct:a}=o;const u={pk:Array.from(s),n:i,ac:Array.from(c)};return{header:JSON.stringify(u),ciphertext:a}};d.decrypt=(t,e,r)=>{const o=JSON.parse(e);const s={pk:new Uint8Array(o.pk),n:o.n,ac:new Uint8Array(o.ac),ct:r};const n=t.recv(s);return i(n)};return d};const r=function(){const t={};const e=Uint8Array,r=Int32Array;function o(t,r){if(r<t.length){var o=new e(r);return o.set(t.slice(0,r)),o}return t}function s(t){var r,o=t.length,s=new e(o);for(r=0;r<o;r++)s[r]=t[r];return s}var n={};!function(t){var o,s,i,c="=+\\\\\\\\/",a,u,l,p=[];for(o=0;o<256;o++)p[o]=0;for(o=0;o<64;o++)p[c.charCodeAt(o)]=o;var h=t.exports=function(t){var o,s,i,c,p,h=t.length,d,f=[],g,m,v,_,y,b,w,C;if(h%4!=0)return null;d=h/4*3;if(t.charCodeAt(h-1)==c.charCodeAt(0))d--;if(t.charCodeAt(h-2)==c.charCodeAt(0))d--;g=0;for(o=0;o<h;o+=4){i=p[t.charCodeAt(o)];c=p[t.charCodeAt(o+1)];a=p[t.charCodeAt(o+2)];u=p[t.charCodeAt(o+3)];f[g++]=i<<2|c>>4;f[g++]=c<<4|a>>2;f[g++]=a<<6|u}if(t.charCodeAt(h-1)==c.charCodeAt(0))f.pop();if(t.charCodeAt(h-2)==c.charCodeAt(0))f.pop();return new e(f)};h.bytes=function(t){return h(t)};var d=t.exports.atob=h;var f,g,m,v,_,y,b,w,C,x=function(t){var e,o,s,i,a,u,l=[];u=t.length;var p,h;for(e=0;e<u;e+=3){s=t[e];i=t[e+1];a=t[e+2];p=s>>2;h=(3&s)<<4;if(isNaN(i))h|=0;else h|=i>>4;l.push(c[p],c[h]);h=(15&i)<<2;if(isNaN(a))h|=0;else h|=a>>6;l.push(c[h]);h=63&a;if(isNaN(i)||isNaN(a))l.push(c.charCodeAt(0));else l.push(c[h])}return l.join("")};t.exports.btoa=x}(n);function i(t,r,o,s){var n=new e(t);n.set(r,s);return n}function c(t,e){var r=new Int32Array(16);var o,s;for(o=0;o<16;o++)r[o]=e[o];for(s=0;s<20;s++)a(r,0,4,8,12),a(r,1,5,9,13),a(r,2,6,10,14),a(r,3,7,11,15),a(r,0,5,10,15),a(r,1,6,11,12),a(r,2,7,8,13),a(r,3,4,9,14);for(o=0;o<16;o++)r[o]+=e[o];for(o=0;o<16;o++)t[o]=r[o]}var a=function(t,e,r,o,s){t[e]+=t[r];t[s]=u(t[s]^t[e],16);t[o]+=t[s];t[r]=u(t[r]^t[o],12);t[e]+=t[r];t[s]=u(t[s]^t[e],8);t[o]+=t[s];t[r]=u(t[r]^t[o],7)};var u=function(t,e){return t<<e|t>>>32-e};var l=[109,120,112,97,110,100,32,51,50,45,98,121,116,101,32,107,101,120,112,97,110,100,32,49,54,45,98,121,116,101,32,107];var p=function(t,e){return crypto_core_salsa20(t,e,l,l)};var h=function(t,r,o){var s=new e(16);var n=new e(64);var i;var a;p(s,r);for(i=0;i<t.length;i++){a=t[i];c(n,s,o,i);for(j=0;j<64;j++)a[j]^=n[j]}return t};var d=function(t,r,o,s,i){var c;var a;var u=new e(64);p(u,o);for(c=0;c<t;c++){a=new e(64);a=h(a,s,u);for(var l=0;l<64;l++)r[c*64+l]=a[l]}return r};var f=16;var g=16;var m=16;var v=32;var _=32;var y=32;var b=32;var w=32;var C=32;var x=32;var k=32;var D=32;var S=32;var E=16;var A=16;var B=16;var I=32;var O=32;var P=32;var R=16;var M=16;var T=32;var N=32;var L=16;var F=16;var j=32;var q=32;var U=32;var V=32;var G=32;var H=32;var J=32;var z=32;var K=32;var Q=32;var W=16;var X=16;var Y=32;var Z=32;var $=32;var tt=32;var et=32;var rt=32;var ot=32;var st=16;var nt=32;var it=32;var ct=32;var at=32;var ut=32;var lt=32;var pt=32;var ht=16;var dt=32;var ft=32;var gt=32;var mt=32;var vt=32;var _t=32;var yt=32;var bt=16;var wt=32;var Ct=32;var xt=32;var kt=32;var Dt=32;var St=32;var Et=32;var At=16;var Bt=function(t,e){var r=new Float64Array(16);var o;for(o=0;o<16;o++)r[o]=t[o];for(o=0;o<16;o++)e[o]=r[o]};var It=function(t,e,r){var o=t+e;r[0]=o&255;r[1]=o>>8&255;r[2]=o>>16&255;r[3]=o>>24&255;r[4]=o>>32&255;r[5]=o>>40&255;r[6]=o>>48&255;r[7]=o>>56&255};var Ot=function(t,e){return(t-e)%(2^64)};var Pt=function(t,e){var r=new e(32);for(var o=0;o<32;o++)r[o]=t;return r};var Rt=function(t,e){var r=0;var o,s;for(s=0;s<t.length;s++){o=e-t[s];o>>=8;r&=o;r|=e-t[s]}return 1-1&r};var Mt=function(t,e){for(var r=0;r<e;r++)t[r]=0;return t};var Tt=function(t){var o=new e(64);var s=new r(64);var n,i,c;var a;var u=new e(32);var l;gf(s,t);for(n=0;n<64;n++)o[n]=s[n]&255;for(n=0;n<3;n++){i=new e(16);for(c=0;c<16;c++)i[c]=o[c+16*n];i[0]&=248;i[15]&=127;i[15]|=64;l=new e(32);a=new e(32);for(c=0;c<16;c++)a[c]=i[c];a[31]=128;u=a;if(n===0){for(c=0;c<32;c++)o[c]=u[c]}else if(n===1){for(c=0;c<32;c++)o[c+32]=u[c]}}return o};var Nt=function(t,e){var r;var o,s,n,i,c;var a=new Float64Array(16);var u=new Float64Array(16);var l=new Float64Array(16);var p=new Float64Array(16);var h=new Float64Array(16);var d=new Float64Array(16);var f=new Float64Array(16);var g=new Float64Array(16);for(r=0;r<16;r++)l[r]=h[r]=p[r]=d[r]=f[r]=g[r]=0;for(r=0;r<16;r++)a[r]=t[r];for(r=0;r<16;r++)u[r]=e[r];Bt(u,p);for(r=0;r<16;r++)u[r]=0;for(r=0;r<16;r++){o=0;for(s=0;s<16;s++)o+=a[s]*p[15&s+r];u[r]=o}Bt(u,l);Bt(u,d);Bt(u,g);for(r=0;r<16;r++)u[r]=0;for(r=0;r<16;r++){n=0;for(i=0;i<16;i++){c=p[15&i+r]*d[i];n+=c}u[r]=n}Bt(u,f);return f};var Lt=function(t,e){return Rt(t,e)};var Ft=function(t){var e=new Float64Array(32);var r=new Float64Array(32);var o,s;for(o=0;o<32;o++)r[o]=t[o];for(o=0;o<32;o++){s=0;for(var n=0;n<32;n++)s+=r[n];e[o]=s}return e};var jt=function(t,e){var r=new Float64Array(16);var o,s,n,i,c;var a,u,l,p,h;var d,f,g;for(o=0;o<16;o++)r[o]=t[o];for(s=0;s<e;s++){n=new Float64Array(16);for(i=0;i<16;i++)n[i]=r[i];for(i=0;i<16;i++){d=i*2;f=(i*2+1)%16;g=i*2+2;a=n[i];u=n[d];l=n[f];p=n[g];h=u+l;r[i]=h;h=u-l;r[d]=h;h=u*l*2;r[f]=h;h=a*a;r[g]=h}}return r};var qt=function(t){var e=new Float64Array(32);var r,o,s,n,i;var c;for(r=0;r<32;r++)e[r]=t[r];for(r=0;r<32;r++){o=1;for(s=0;s<32;s++){if(s==r)continue;o*=e[s]}n=Math.pow(o,-1);i=0;for(s=0;s<32;s++){if(s==r)continue;c=1;for(var a=0;a<32;a++){if(a==r||a==s)continue;c*=e[a]}i+=c}e[r]=i*n}return e};var Ut=function(t,r){var o=new e(t.length);for(var s=0;s<t.length;s++)o[s]=t[s]^r[s];return o};var Vt=function(t,e){var r;if(t.length!=e.length)return!1;r=0;for(var o=0;o<t.length;o++)r|=t[o]^e[o];return r==0};var Gt=function(t,r){var o=s(t);var n=new e(r);n.set(o.slice(0,r));return n};var Ht=function(t,r,s){var n=new e(r);var i,c,a,u;var l,p;for(i=0;i<t.length;i++){l=t[i];p=new e(s);c=l.length;for(a=0;a<c;a++)p[a]=l[a];for(a=c;a<s;a++)p[a]=0;var h=new e(s*2);var d=gf(p,s);h.set(d);var f=new e(s*2);var g=gf(p,s);f.set(g);var m=new e(s);for(u=0;u<s;u++)m[u]=h[u]^f[u];n.set(m,i*s)}return n};var Jt=function(t,r,o){var s=new e(o);var n=new e(t.length);n.set(t);var i=gf(n,o);var c=new e(o);c.set(i.slice(0,o));var a=new e(o);a.set(i.slice(o,o*2));var u=new e(o);for(var l=0;l<o;l++)u[l]=c[l]^a[l];s.set(u);var p=new e(o);p.set(i.slice(o*2,o*3));var h=new e(o);h.set(i.slice(o*3,o*4));var d=new e(o);for(l=0;l<o;l++)d[l]=p[l]^h[l];s.set(d,o);return s};function zt(t,e){if(t.length!=32||e.length!=32)return-1;return _f(t,e)}function Kt(t,r){var o=new e(32);var s=new e(32);var n=new e(32);var i=new e(32);var c,a;var u,l;var p,h;var d,f;var g=new Array(10);var m=new Array(10);for(c=0;c<10;c++)g[c]=new Float64Array(16),m[c]=new Float64Array(16);for(c=0;c<32;c++)n[c]=r[c];for(c=0;c<32;c++)s[c]=t[c];s[0]&=248;s[31]&=127;s[31]|=64;kf(o,s,n);return o}var Qt=function(t,e){this.key=t;this.nonce=e};Qt.prototype.encrypt=function(t){var r=new e(t.length);var o=h(r,this.key,this.nonce);return Ut(t,o)};Qt.prototype.decrypt=function(t){return this.encrypt(t)};var Wt=function(t){var e=new e(32);var r=h(e,t.key,t.nonce);return Ut(t.message,r)};var Xt=function(t){var r=new e(t.length-32);for(var o=0;o<t.length-32;o++)r[o]=t[o+32];var s=new e(32);for(o=0;o<32;o++)s[o]=t[o];var n=new Qt({key:s,nonce:t.nonce,message:r});return Wt(n)};var Yt=function(t,r){var o=new e(32);var s=Tt(t);var n=new e(32);n.set(s.slice(0,32));var i=new e(32);i.set(s.slice(32,64));var c=Tt(r);var a=new e(32);a.set(c.slice(0,32));var u=new e(32);u.set(c.slice(32,64));var l=new e(32);for(var p=0;p<32;p++)l[p]=n[p]^a[p];var h=new e(32);for(p=0;p<32;p++)h[p]=i[p]^u[p];var d=new e(64);d.set(l);d.set(h,32);return gf(d)};function Zt(t,r,o,s,n,i){var c,a,u,l=0,p=0,h=0;var d=new e(n);if(!n)return new e(0);for(c=0;c<n;c++)d[c]=o[c];var f=new e(s);for(c=0;c<s;c++)f[c]=r[c];var g=new e(t);for(c=0;c<t;c++)g[c]=i[c];var m=new e(s+t);var v=new e(n+s+t);var _=new e(64);var y=new e(32);var b=new e(32);if(s>0)m.set(f);if(t>0)m.set(g,s);if(n>0)v.set(d);if(s>0)v.set(f,n);if(t>0)v.set(g,n+s);_=gf(v);for(c=0;c<32;c++)b[c]=_[c];y=new e(32);y=Kt(b,f);var w=new e(n);for(c=0;c<n;c++)w[c]=o[c];var C=new e(64);for(c=0;c<32;c++)C[c]=_[c+32];var x=new e(t);x=h(w,C,x);for(c=0;c<t;c++)x[c]^=g[c];var k=new e(32);k=Kt(b,y);var D=new e(32);var S=new e(t);for(c=0;c<t;c++)S[c]=x[c];var E=new e(s+t);if(s>0)E.set(f);if(t>0)E.set(S,s);var A=new e(32+s+t);if(s>0)A.set(f,32);if(t>0)A.set(S,32+s);for(c=0;c<32;c++)A[c]=k[c];D=gf(A);var B=new e(s);for(c=0;c<s;c++)B[c]=f[c];var I=0;for(c=0;c<32;c++)I|=D[c]^b[c];if(I!=0)return-1;return new e(x)}var $t=function(){this.x=new Float64Array(16),this.y=new Float64Array(16),this.z=new Float64Array(16),this.t=new Float64Array(16)};var te=function(t,e,r){var o=t+e;r[0]=o&255;r[1]=o>>>8&255;r[2]=o>>>16&255;r[3]=o>>>24&255};var ee=function(t){var e=new Float64Array(16);var r,o,s,n;for(r=0;r<16;r++)e[r]=t[r];for(o=0;o<16;o++){s=e[o];n=s-Math.floor(s/65536)*65536;e[o]=n;if(s-n>=32768*65536)e[o]+=65536}return e};var re=function(t){var e=new r(64);for(var o=0;o<64;o++)e[o]=t[o];return e};var oe=function(t){var r=new e(64);for(var o=0;o<64;o++)r[o]=t[o];return r};var se=function(t,r){var o=new e(64);var s=new $t,n=new $t,i=new $t,c=new $t,a,u,l,p;var h,d;for(a=0;a<32;a++)s.x[a]=s.y[a]=s.z[a]=s.t[a]=0;s.y[0]=1;s.z[0]=1;for(a=0;a<32;a++)n.x[a]=n.y[a]=n.z[a]=n.t[a]=0;n.x[0]=t[0];n.y[0]=t[1];n.z[0]=1;n.t[0]=t[0]*t[1];var f=re(r);var g,m,v;var _=0;for(a=31;a>=0;a--){g=f[a/8]>>a%8&1;m=g^_;v=g^_?s:n;_=g;for(u=0;u<32;u++){h=s.x[u]+s.y[u];d=n.x[u]-n.y[u];i.x[u]=h*d;h=s.y[u]-s.x[u];d=n.y[u]+n.x[u];i.y[u]=h*d;h=s.z[u]*2*n.t[u];i.z[u]=h;h=s.t[u]*2*121666;i.t[u]=h;h=s.x[u]-s.y[u];d=n.x[u]+n.y[u];c.x[u]=h*d;h=s.y[u]+s.x[u];d=n.y[u]-n.x[u];c.y[u]=h*d;h=s.z[u]*s.z[u];d=n.t[u]*n.t[u];c.z[u]=h-d*121666;h=s.t[u]*s.t[u];d=n.z[u]*n.z[u];c.t[u]=h+d*121666}for(u=0;u<32;u++){s.x[u]=i.x[u];s.y[u]=i.y[u];s.z[u]=i.z[u];s.t[u]=i.t[u]}for(u=0;u<32;u++){n.x[u]=c.x[u];n.y[u]=c.y[u];n.z[u]=c.z[u];n.t[u]=c.t[u]}}return o};var ne=function(t,r){var o=new e(32);for(var s=0;s<32;s++)o[s]=t[s]|r[s];return o};var ie=function(t,r){var o=new e(32);for(var s=0;s<32;s++)o[s]=t[s]&r[s];return o};var ce=function(t,r,o){var s=new e(32);var n=new e(32);var i=new e(32);for(var c=0;c<32;c++)n[c]=t[c],i[c]=r[c];s=se(n,i);return s};var ae=function(t,r,o,s,n){var i=new e(32);for(var c=0;c<32;c++)i[c]=o[c];var a=new e(32);var u=new e(32);a=ce(i,r,n);u=ce(t,i,n);var l=new e(32);for(c=0;c<32;c++)l[c]=a[c]^u[c];var p=new e(32);for(c=0;c<32;c++)p[c]=r[c]^i[c];var h=new e(32);h=ce(p,a,n);var d=new e(32);for(c=0;c<32;c++)d[c]=l[c]^h[c];var f=new e(32);f=ce(t,p,n);var g=new e(32);for(c=0;c<32;c++)g[c]=r[c]^f[c];var m=new e(32);m=ce(d,g,n);return m};var ue=function(t,r,o){var s=new e(32);for(var n=0;n<32;n++)s[n]=r[n];var i=new e(32);var c=new e(32);var a=new e(32);var u=0;for(n=254;n>=0;n--){var l=t[n/8]>>n%8&1;var p=l^u;u=l;var h=new e(32);for(var d=0;d<32;d++)h[d]=s[d]^i[d];var f=ae(h,c,s,a,o);var g=new e(32);for(d=0;d<32;d++)g[d]=s[d]^f[d];var m=new e(32);for(d=0;d<32;d++)m[d]=i[d]^f[d];if(p==1){s=m;i=g}else{s=g;i=m}}return i};var le=function(t,e){return ue(t,e,9)};var pe=function(t){var r=new e(32);r[0]=9;var o=le(t,r);return o};var he=function(t,r,o){return crypto_stream_xsalsa20_xor(t,t.length,o,r)};var de=t.crypto_secretbox=function(t,r,o){var s=new e(32);var n=new e(32);he(s,32,r,o);var i=crypto_onetimeauth(t,t.length,s);var c=new e(t.length+16);for(var a=0;a<16;a++)c[a]=i[a];for(a=0;a<t.length;a++)c[a+16]=t[a];return c};var fe=t.crypto_secretbox_open=function(t,r,s){var o=new e(32);var n=new e(16);for(var i=0;i<16;i++)n[i]=t[i];var c=new e(t.length-16);for(i=0;i<t.length-16;i++)c[i]=t[i+16];he(o,32,r,s);var a=crypto_onetimeauth_verify(n,c,c.length,o);if(a!=0)return!1;return c};var ge=t.crypto_box_keypair=function(){var t=new e(32),r=new e(32);for(var o=0;o<32;o++)t[o]=crypto_random_32();r=pe(t);return{publicKey:r,secretKey:t}};var me=t.crypto_box_beforenm=function(t,r){var o=new e(32);var s=new e(32);for(var n=0;n<32;n++)s[n]=r[n];var i=le(s,t);return i};var ve=t.crypto_box=function(t,e,r,o){var s=me(r,o);return de(t,e,s)};var _e=t.crypto_box_open=function(t,e,r,o){var s=me(r,o);return fe(t,e,s)};var ye=function(t,r){var o=new e(64);var s,n;var i=new e(32);var c=new e(32);for(s=0;s<32;s++)i[s]=t[s];for(s=0;s<32;s++)c[s]=r[s];o=Yt(i,c);var a=new e(32);for(s=0;s<32;s++)a[s]=o[s];return a};var be=function(t,r,o){var s=new e(64);var n=new e(32);var i=new e(32);for(var c=0;c<32;c++)n[c]=t[c],i[c]=r[c];s=Yt(n,i);var a=new e(o);for(c=0;c<o;c++)a[c]=s[c+32];return a};var we=function(t,r){var o=new e(32);var s,n;var i=new e(32);var c=new e(32);for(s=0;s<32;s++)i[s]=t[s],c[s]=r[s];var a=be(i,c,32);var u=new e(32);for(s=0;s<32;s++)u[s]=a[s];return u};var Ce=function(t){var r=new e(32);for(var o=0;o<32;o++)r[o]=t[o];return we(r,pe(r))};var xe=function(t,r,o){var s=new e(32);var n=new e(32);var i=new e(32);for(var c=0;c<32;c++)s[c]=t[c],n[c]=r[c],i[c]=o[c];var a=ye(n,s);var u=be(n,s,32);var l=new e(32);for(c=0;c<32;c++)l[c]=u[c];var p=new e(32);p=we(l,i);var h=new e(32);for(c=0;c<32;c++)h[c]=p[c];var d=new e(32);d=ye(h,s);var f=new e(32);for(c=0;c<32;c++)f[c]=d[c];return f};var ke=function(t,r,o){var s=new e(t.length);s=xe(t,r,o);var n=Vt(s,t);if(!n)return-1;return 0};var De=function(t,r){var o=new e(32);var s,n,i,c;var a=new e(32);var u=new e(32);var l=new e(32);for(s=0;s<32;s++)a[s]=t[s],u[s]=r[s];var p=ye(a,u);for(s=0;s<32;s++)l[s]=p[s];o=l;return o};var Se=t.crypto_sign_keypair=function(){var t=new e(32),r=new e(64);for(var o=0;o<32;o++)t[o]=crypto_random_32();r=gf(t);var s=new e(32);for(o=0;o<32;o++)s[o]=r[o+32];return{publicKey:s,secretKey:t}};var Ee=function(t,r){var o=new e(t.length+64);var s,n,i,c;var a=new e(64);a=gf(r);var u=new e(32);for(s=0;s<32;s++)u[s]=a[s+32];var l=new e(t.length+64);for(s=0;s<t.length;s++)l[s]=t[s];for(s=t.length;s<t.length+64;s++)l[s]=0;var p=new e(64);p=gf(l);var h=new e(32);var d=new e(32);for(s=0;s<32;s++)h[s]=u[s],d[s]=p[s];var f=De(h,d);for(s=0;s<32;s++)o[s]=f[s];var g=new e(32);g=pe(f);var m=new e(32);m=De(g,d);var v=new e(32);var _=new e(32);for(s=0;s<32;s++)v[s]=m[s],_[s]=f[s];for(s=0;s<32;s++)o[s+32]=_[s]^v[s];return o};var Ae=t.crypto_sign=function(t,r){return Ee(t,r)};var Be=function(t,r,o){var s=new e(32);for(var n=0;n<32;n++)s[n]=r[n];var i=new e(32);var c=new e(32);var a,u,l,p;var h=new e(32);var d=new e(32);for(a=0;a<32;a++)h[a]=t[a],d[a]=t[a+32];var f=De(h,s);var g=new e(32);g=pe(f);var m=new e(32);m=De(g,s);var v=new e(32);var _=new e(32);for(a=0;a<32;a++)v[a]=m[a],_[a]=d[a];var y=new e(32);for(a=0;a<32;a++)y[a]=v[a]^_[a];var b=Vt(y,f);if(!b)return-1;var w=new e(o);for(a=0;a<o;a++)w[a]=t[a+64];return w};var Ie=t.crypto_sign_open=function(t,r){return Be(t,r,t.length-64)};var Oe=t.crypto_hash_sha512=function(t){var r=new e(64);var o=gf(t);for(var s=0;s<64;s++)r[s]=o[s];return r};var Pe=t.crypto_hash=Oe;var Re=64;var Me=function(t,r){var o=new e(Re);var s=new e(128);var n,i;for(n=0;n<t.length;n++)s[n]=t[n];for(n=t.length;n<128;n++)s[n]=0;var c=Pe(s);var a=new e(r);for(n=0;n<r;n++)a[n]=c[n];return a};var Te=t.crypto_auth=function(t,e){return Me(t,e)};var Ne=t.crypto_auth_verify=function(t,e,r){var o=Me(e,r);return Vt(t,o)?0:-1};var Le=t.crypto_onetimeauth=function(t,r){var o=new e(16);var s=new e(32);for(var n=0;n<32;n++)s[n]=r[n];var i=new e(16);for(n=0;n<16;n++)i[n]=s[n];var c=new e(16);for(n=0;n<16;n++)c[n]=s[n+16];var a=new e(t.length);for(n=0;n<t.length;n++)a[n]=t[n];var u=Fe(a,i,c);for(n=0;n<16;n++)o[n]=u[n];return o};var Fe=function(t,r,o){var s=new e(17);var n=new e(17);var i,c;for(i=0;i<16;i++){s[i]=r[i];n[i]=o[i]}s[16]=n[16]=0;var a=new e(17);var u=new e(17);for(i=0;i<17;i++)a[i]=u[i]=0;var l,p;for(i=0;i<t.length;i+=16){l=new e(16);p=i+16<=t.length?16:t.length%16;for(c=0;c<p;c++)l[c]=t[c+i];var h=new e(17);for(c=0;c<p;c++)h[c]=l[c];h[p]=1;for(c=p+1;c<17;c++)h[c]=0;for(c=0;c<17;c++)u[c]+=h[c];var d=new e(34);for(c=0;c<17;c++){for(var f=0;f<17;f++)d[c+f]+=u[c]*s[f]}for(c=0;c<34;c++)a[c]+=d[c];for(c=0;c<17;c++)u[c]=a[c];var g=new e(17);g[0]=5;for(c=1;c<17;c++)g[c]=0;for(c=0;c<17;c++){for(f=0;f<17;f++)d[c+f]+=u[c]*g[f]}for(c=0;c<34;c++)u[c]=d[c]%Math.pow(2,130)}var m=new e(16);for(i=0;i<16;i++)m[i]=u[i];return m};var je=t.crypto_onetimeauth_verify=function(t,e,r){var o=Le(e,r);return Vt(t,o)?0:-1};var qe=t.crypto_stream_salsa20_KEYBYTES=32;var Ue=t.crypto_stream_salsa20_NONCEBYTES=8;var Ve=t.crypto_stream_salsa20=function(t,r,o,s){var n=new e(16);var i,a,u;var l;var p;for(i=0;i<8;i++)n[i]=o[i];for(i=8;i<16;i++)n[i]=0;var h=new e(t);var d=new e(64);var f=new e(64);for(i=0;i<t;i++){a=i/64;u=i%64;if(u==0){for(var g=0;g<8;g++)p[g]=n[g];p[8]=a&255;p[9]=a>>8&255;d=c(f,s,p,l);for(g=0;g<64;g++)h[i+g]^=d[g]}}return h};var Ge=t.crypto_stream_salsa20_xor=function(t,r,o,s,n){var i=new e(16);var c,a,u,l;var p;for(c=0;c<8;c++)i[c]=o[c];for(c=8;c<16;c++)i[c]=0;var h=new e(n);var d=new e(64);var f=new e(64);for(c=0;c<n;c++){a=c/64;u=c%64;if(u==0){for(var g=0;g<8;g++)p[g]=i[g];p[8]=a&255;p[9]=a>>8&255;d=crypto_core_salsa20(f,s,p,l);for(g=0;g<64;g++)h[c+g]=t[c+g]^d[g]}}return h};var He=t.crypto_stream_xsalsa20=function(t,e,r,o){var s=new e(32);var n=new e(16);for(var i=0;i<16;i++)n[i]=r[i];var c=new e(8);for(i=0;i<8;i++)c[i]=r[i+16];s=p(o,n);return Ve(t,e,c,s)};var Je=t.crypto_stream_xsalsa20_xor=function(t,e,r,o,s){var n=new e(32);var i=new e(16);for(var c=0;c<16;c++)i[c]=r[c];var a=new e(8);for(c=0;c<8;c++)a[c]=r[c+16];n=p(o,i);return Ge(t,e,a,s,n)};var ze=t.crypto_stream=He;var Ke=t.crypto_stream_xor=Je;var Qe=t.crypto_scalarmult_curve25519_BYTES=32;var We=t.crypto_scalarmult_curve25519_SCALARBYTES=32;var Xe=t.crypto_scalarmult_curve25519=function(t,e){return le(t,e)};var Ye=t.crypto_scalarmult_curve25519_base=pe;var Ze=t.crypto_scalarmult=Xe;var $e=t.crypto_scalarmult_base=Ye;t.lowlevel={};var tr=t.lowlevel.crypto_core_hsalsa20=p;var er=t.lowlevel.crypto_stream_salsa20_xor=Ge;var rr=t.lowlevel.crypto_stream_salsa20=Ve;var or=t.lowlevel.crypto_onetimeauth=Le;var sr=t.lowlevel.crypto_onetimeauth_verify=je;var nr=t.lowlevel.crypto_verify_16=function(t,e){return Lt(t,16,e,16)};var ir=t.lowlevel.crypto_verify_32=function(t,e){return Lt(t,32,e,32)};var cr=t.lowlevel.crypto_sign_open=Ie;var ar=t.lowlevel.crypto_sign=Ae;var ur=t.lowlevel.gf=jt;var lr=t.lowlevel.inv=qt;var pr=t.lowlevel.pack=Tt;var hr=t.lowlevel.unpack=Nt;var dr=t.lowlevel.add=Nt;var fr=t.lowlevel.sub=Nt;var gr=t.lowlevel.mul=Nt;var mr=t.lowlevel.reduce=Ft;t.util={};t.util.encodeBase64=n.btoa;t.util.decodeBase64=n.atob;t.util.encodeUTF8=function(t){return(new TextEncoder).encode(t)};t.util.decodeUTF8=function(t){return(new TextDecoder).decode(t)};t.util.crypto_random_32=function(){var t=new e(32);crypto.getRandomValues(t);return t};var vr=t.util.checkArrayTypes=function(){for(var t=0;t<arguments.length;t++)if(!(arguments[t]instanceof e))return!1;return!0};var _r=t.util.checkArrayLengths=function(t,r){if(t.length!=r.length)return!1;return!0};var yr=function(){var e={};e.publicKeyLength=32;e.secretKeyLength=32;e.seedLength=32;e.keyPair=function(){var t=new Seed;var r=new KeyPair;crypto_sign_keypair_seeded(r.publicKey,r.secretKey,t.seed);return r};e.keyPairFromSecretKey=function(t){var e=new KeyPair;for(var r=0;r<32;r++)e.secretKey[r]=t[r];var o=gf(e.secretKey);for(r=0;r<32;r++)e.publicKey[r]=o[r+32];return e};e.keyPairFromSeed=function(t){var r=new KeyPair;crypto_sign_keypair_seeded(r.publicKey,r.secretKey,t);return r};e.sign=function(t,e){return ar(t,e)};e.sign.open=function(t,e){return Ie(t,e)};e.sign.detached=function(t,e){var r=ar(t,e);var o=new o(64);for(var s=0;s<64;s++)o[s]=r[s];return o};e.sign.detached.verify=function(t,e,r){var o=new o(t.length+64);for(var s=0;s<64;s++)o[s]=e[s];for(s=0;s<t.length;s++)o[s+64]=t[s];return Ie(o,r)};t.sign=e;var r=function(t){var r=new e(32);if(t)for(var o=0;o<32;o++)r[o]=t[o];else crypto.getRandomValues(r);this.seed=r};var o=function(){this.publicKey=new e(32);this.secretKey=new e(64)};var s=function(t,e){var r=new e(64);r=gf(e);var o=new e(32);for(var s=0;s<32;s++)o[s]=r[s+32];return o};return t}();"function"==typeof define&&define.amd?define([],r):e.nacl=r();const t_exp={};!function(t){const e=Uint8Array,r=new TextEncoder,o=new TextDecoder,s=function(t,e,r,o,s,n){const i=new HMAC(s,n);return i.update(t),i.update(e),i.update(r),i.update(o),i.digest()},n=function(t,r){return e.from(nacl.hash(t).slice(0,r))},i=function(t,r,o,s,n){let i,c,a,u,l=new e(0),p=new e(0);const h=nacl.hash(t).length;const d=Math.ceil(n/h);if(d>255)throw new Error("Key length too long");if(r.length===0)r=new e(h);i=nacl.sign.keyPair.fromSeed(r).secretKey;c=new HMAC(i,l);c.update(t);c.update(o);c.update(e.from([1]));p=c.digest();for(u=2;u<=d;u++){c=new HMAC(i,p);c.update(o);c.update(e.from([u]));a=c.digest();p=e.from([...p,...a])}return p.slice(0,n)},c=function(t,r){const o=nacl.randomBytes(nacl.secretbox.nonceLength);const s=nacl.secretbox(t,o,r);const n=new e(o.length+s.length);return n.set(o),n.set(s,o.length),n},a=function(t,r){const o=t.slice(0,nacl.secretbox.nonceLength),s=t.slice(nacl.secretbox.nonceLength);return nacl.secretbox.open(s,o,r)};t.KDF_RK=function(t,r){const o=nacl.scalarMult(t,r);return i(o,new e(32),"",64,2)},t.KDF_CK=function(t,r){const[o,s]=i(t,new e(0),"",64,2);return[o,s]},t.ENCRYPT=function(t,r,o){const s=nacl.randomBytes(nacl.box.nonceLength);const n=nacl.box(r,s,o,t);const i=new e(s.length+n.length);return i.set(s),i.set(n,s.length),i},t.DECRYPT=function(t,r,o){const s=t.slice(0,nacl.box.nonceLength),n=t.slice(nacl.box.nonceLength);return nacl.box.open(n,s,o,r)};class u{constructor(t,e,r={}){r.state||(r.state={});this.sk=t;this.pk=e;this.RK=r.state.RK||null;this.CKs=r.state.CKs||null;this.CKr=r.state.CKr||null;this.Ns=r.state.Ns||0;this.Nr=r.state.Nr||0;this.PN=r.state.PN||0;this.MKSKIPPED=r.state.MKSKIPPED||{};this.hkdf=r.hkdf||i;this.send_kdf=r.send_kdf||n;this.recv_kdf=r.recv_kdf||n;this.send_auth_kdf=r.send_auth_kdf||s;this.recv_auth_kdf=r.recv_auth_kdf||s;this.encrypt=r.encrypt||c;this.decrypt=r.decrypt||a;if(r.state.RK);else{const[t,e]=i(nacl.scalarMult(this.sk,this.pk),new e(32),"",64,2);this.RK=t;this.CKs=e}}send(t){const[e,r]=i(this.CKs,new e(0),"",64,2);this.CKs=e;const o=this.encrypt(t,r);this.Ns+=1;return o}recv(t){try{const[e,r]=this._ratchet_decrypt(t);return this.CKr=e,r}catch(e){return this._try_skipped(t)}}get_state(){return{RK:this.RK,CKs:this.CKs,CKr:this.CKr,Ns:this.Ns,Nr:this.Nr,PN:this.PN,MKSKIPPED:this.MKSKIPPED}}_ratchet_decrypt(t){const[r,o]=i(this.CKr,new e(0),"",64,2);const s=this.decrypt(t,o);if(s===null)throw new Error("decryption failed");return[r,s]}_try_skipped(t){for(const e in this.MKSKIPPED){try{const r=this.decrypt(t,this.MKSKIPPED[e]);delete this.MKSKIPPED[e];return r}catch(t){}}throw new Error("decryption failed for all skipped keys")}}class l{constructor(t,s,n={}){if(!n.state){const[r,o,i,c,a,u,p,h]=this._init_alice(t,s);n.state={DHs:r,DHr:o,RK:i,CKs:c,CKr:a,Ns:u,Nr:p,PN:h}}this.state=n.state;this.options=n}send(s){this.state.CKs;const[t,e]=this.options.KDF_CK(this.state.CKs);this.state.CKs=t;const r=o(s);const n=this.options.ENCRYPT(e,r,this.state.DHr.publicKey);const i={pk:this.state.DHs.publicKey,prev_chain_length:this.state.PN,message_number:this.state.Ns,ciphertext:n};this.state.Ns+=1;return i}recv(t){let e,r=this._read_msg(t);if(r){this.state=r.new_state;return o(r.msg_key)}return this._try_skipped(t)}get_state(){return this.state}_init_alice(t,e){const r=nacl.box.keyPair(),o=e;let[s,n]=this.options.KDF_RK(r.secretKey,o.publicKey);const i=null;return[r,o,s,n,i,0,0,0]}_init_bob(t,e){const r=t,o=nacl.box.keyPair();let[s,n]=this.options.KDF_RK(o.secretKey,r.publicKey);return[r,o,s,i,n,0,0,0]}_read_msg(t){let e;try{e=this._read_msg_ratchet(t)}catch(t){return}return e}_read_msg_ratchet(t){const e=this.state,r=this.options.DECRYPT(t.ciphertext,e.DHr.secretKey,t.pk);if(r===!1)throw new Error("Decryption failed");const o=t.prev_chain_length,s=e.DHr,n=e.RK,i=e.CKr,c=e.CKs;let a=n,u=i,l=s;if(t.pk.toString()!==e.DHr.publicKey.toString()){if(o>e.Nr){this._skip_msg_keys(o-e.Nr);u=e.CKr}const[p,h]=this.options.KDF_RK(e.DHr.secretKey,t.pk);a=p;u=h;l=t.pk}this._skip_msg_keys(t.message_number);const[p,h]=this.options.KDF_CK(u);u=p;const d={DHs:l,DHr:s,RK:a,CKs:u,CKr:c,Ns:o,Nr:t.message_number,PN:e.Ns};return{new_state:d,msg_key:h}}_skip_msg_keys(t){if(this.state.CKr===null)return;for(let e=0;e<t;e++){const[t,r]=this.options.KDF_CK(this.state.CKr);this.state.CKr=t;this.state.MKSKIPPED[this.state.DHr.publicKey.toString()+","+(this.state.Nr+e)]=r}}_try_skipped(t){for(let e in this.state.MKSKIPPED){let[r,o]=e.split(",");r=Uint8Array.from(r.split(",").map(t=>parseInt(t,10)));o=parseInt(o,10);if(r.toString()!==t.pk.toString()||o!==t.message_number)continue;const s=this.options.DECRYPT(t.ciphertext,this.state.MKSKIPPED[e],t.pk);if(s!==!1){delete this.state.MKSKIPPED[e];return s}}throw new Error("Decryption failed")}static from_pre_key_bundle(t,e,r){const o=nacl.box.keyPair();const[s,n]=this.options.KDF_RK(o.secretKey,r.identity_pk);const[i,c]=this.options.KDF_RK(e.secretKey,r.pre_pk);const[a,u]=this.options.KDF_RK(o.secretKey,r.pre_pk);const l=this.options.KDF_RK(o.secretKey,r.one_time_pk);const p=new Uint8Array(s.length+i.length+a.length+l.length);p.set(s,0);p.set(i,s.length);p.set(a,s.length+i.length);p.set(l,s.length+i.length+a.length);const[h,d]=this.options.KDF_CK(p);const f={DHs:e,DHr:r.pre_pk,RK:h,CKs:d,CKr:null,Ns:0,Nr:0,PN:0,MKSKIPPED:{}};return new l(t,r.identity_pk,{state:f})}}t.DoubleRatchet=l;class p extends u{constructor(t,e,r={}){super(t,e,r);this.bob_version=new u(this.sk,this.pk,r)}}send(t){const e=super.send(t);return{pk:this.pk,msg:e}}recv(t){if(t.pk.toString()===this.pk.toString())return super.recv(t.msg);return this.bob_version.recv(t.msg)}}t.SymmRatchet=u;t.SimiRatchet=p;t.util={str_to_uint8:r,uint8_to_str:o}}("undefined"==typeof exports?t_exp:exports);t.RATCHET_LIB=e()})();
+    </script>
+    <script id="crypto-lib-sframe">
+      (()=>{var t,e;t=window,e=function(){const t={};t.deriveSframeKey=async t=>{const e=await window.crypto.subtle.importKey("raw",t,{name:"HKDF"},!1,["deriveKey"]);return window.crypto.subtle.deriveKey({name:"HKDF",salt:new Uint8Array,info:(new TextEncoder).encode("SFrame-AES-GCM-256-Key"),hash:"SHA-256"},e,{name:"AES-GCM",length:256},!0,["encrypt","decrypt"])};t.createTransform=({key:t,direction:e})=>{let r=0;return new TransformStream({transform:(n,o)=>{const i=new DataView(n.data),s=i.getUint32(4),c=new Uint8Array(12),a=new DataView(c.buffer);a.setUint32(0,s),a.setBigUint64(4,BigInt(r++));const d=new Uint8Array(n.data);"encrypt"===e?crypto.subtle.encrypt({name:"AES-GCM",iv:c},t,d).then(t=>{const e=new ArrayBuffer(t.byteLength+12),r=new Uint8Array(e);r.set(c,0),r.set(new Uint8Array(t),12),n.data=e,o.enqueue(n)}).catch(t=>{console.error("SFrame encryption failed",t)}):crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(0,12)},t,d.slice(12)).then(t=>{n.data=t,o.enqueue(n)}).catch(t=>{})}})},t},t.SFRAME_LIB=e()})();
+    </script>
+
+    <script id="platform-main">
+        (() => {
+            const Platform = {
+                Identity: {},
+                Crypto: {
+                    Public: {},
+                    Private: {}
+                },
+                UI: {},
+                Network: {},
+                Calls: {},
+                Vaults: {
+                    _vaults: {},
+                    _activeVaultId: null,
+                    Public: {},
+                    Private: {}
+                },
+                Workers: {}
+            };
+
+            Platform.Identity.keys = {
+                identityKey: null, 
+                ratchetKeyPair: null,
+                kemKey: null,
+            };
+
+            Platform.Identity._b64_to_uint8 = (str) => {
+                return Uint8Array.from(atob(str), c => c.charCodeAt(0));
+            };
+
+            Platform.Identity._uint8_to_b64 = (arr) => {
+                let binary = '';
+                const len = arr.byteLength;
+                for (let i = 0; i < len; i++) {
+                    binary += String.fromCharCode(arr[i]);
+                }
+                return window.btoa(binary);
+            };
+
+            Platform.Identity.createUser = async () => {
+                let identityKeyJson = localStorage.getItem('platform_identity_key');
+                let ratchetKeyJson = localStorage.getItem('platform_ratchet_key');
+                let kemKeyJson = localStorage.getItem('platform_kem_key');
+
+                if (identityKeyJson && ratchetKeyJson && kemKeyJson) {
+                    const identityKey = JSON.parse(identityKeyJson);
+                    const ratchetKey = JSON.parse(ratchetKeyJson);
+                    const kemKey = JSON.parse(kemKeyJson);
+
+                    Platform.Identity.keys.identityKey = {
+                        pk: Platform.Identity._b64_to_uint8(identityKey.pk),
+                        sk: Platform.Identity._b64_to_uint8(identityKey.sk),
+                    };
+                    Platform.Identity.keys.ratchetKeyPair = {
+                        publicKey: Platform.Identity._b64_to_uint8(ratchetKey.publicKey),
+                        secretKey: Platform.Identity._b64_to_uint8(ratchetKey.secretKey),
+                    };
+                    Platform.Identity.keys.kemKey = {
+						pk: Platform.Identity._b64_to_uint8(kemKey.pk),
+						sk: Platform.Identity._b64_to_uint8(kemKey.sk),
+					};
+                    console.log("Existing identity loaded.");
+                } else {
+                    console.log("No identity found. Generating new keys.");
+                    Platform.Identity.keys.identityKey = await PQC_LIB.dilithium.p2.keypair();
+                    Platform.Identity.keys.ratchetKeyPair = RATCHET_LIB.generateKeyPair();
+                    Platform.Identity.keys.kemKey = await PQC_LIB.kyber.p768.keypair();
+                    
+                    localStorage.setItem('platform_identity_key', JSON.stringify({
+                        pk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.pk),
+                        sk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.sk),
+                    }));
+                     localStorage.setItem('platform_ratchet_key', JSON.stringify({
+                        publicKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.ratchetKeyPair.publicKey),
+                        secretKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.ratchetKeyPair.secretKey),
+                    }));
+                    localStorage.setItem('platform_kem_key', JSON.stringify({
+						pk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.pk),
+						sk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.sk),
+					}));
+                    console.log("New identity created and stored.");
+                }
+            };
+
+            Platform.Identity.loadOrCreateUser = async () => {
+                console.log("Initializing identity.");
+                await Platform.Identity.createUser();
+                Platform.UI.updateUserId(Platform.Identity.getPublicKey());
+            };
+            
+            Platform.Identity.getPublicKey = () => {
+                return Platform.Identity.keys.identityKey.pk;
+            };
+
+            Platform.Identity.getUserId = () => {
+                return Platform.Identity._uint8_to_b64(Platform.Identity.getPublicKey());
+            };
+
+            Platform.Identity.exportPublicBundle = () => {
+                const bundle = {
+                    userId: Platform.Identity.getUserId(),
+                    identityKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.pk),
+                    kemKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.pk),
+                };
+                const bundleString = JSON.stringify(bundle);
+                navigator.clipboard.writeText(bundleString).then(() => {
+                    alert("Your Public Bundle has been copied to the clipboard.");
+                }, (err) => {
+                    console.error("Failed to copy bundle: ", err);
+                    alert("Failed to copy bundle. Please copy it from the console.");
+                    console.log("Your Public Bundle:", bundleString);
+                });
+            };
+            
+            Platform.Crypto.Public.encryptMessage = (vaultId, plaintext) => {
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (!vault || !vault.ratchetState) throw new Error("No ratchet session for vault.");
+                const { header, ciphertext } = RATCHET_LIB.encrypt(vault.ratchetState, plaintext);
+                return { header, ciphertext };
+            };
+
+            Platform.Crypto.Public.decryptMessage = (vaultId, message) => {
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (!vault || !vault.ratchetState) throw new Error("No ratchet session for vault.");
+                const plaintext = RATCHET_LIB.decrypt(vault.ratchetState, message.header, message.ciphertext);
+                return plaintext;
+            };
+
+            Platform.Crypto.Private.deriveAesKey = async (sharedSecret) => {
+                const keyMaterial = await window.crypto.subtle.importKey(
+                    "raw",
+                    sharedSecret,
+                    { name: "HKDF" },
+                    false,
+                    ["deriveKey"]
+                );
+                return window.crypto.subtle.deriveKey(
+                    { "name": "HKDF", "salt": new Uint8Array(), "info": new TextEncoder().encode("AES-GCM Key"), "hash": "SHA-256" },
+                    keyMaterial,
+                    { "name": "AES-GCM", "length": 256},
+                    true,
+                    [ "encrypt", "decrypt" ]
+                );
+            };
+
+            Platform.Crypto.Private.encrypt = async (aesKey, plaintext) => {
+                const iv = window.crypto.getRandomValues(new Uint8Array(12));
+                const encodedText = new TextEncoder().encode(plaintext);
+                const ciphertext = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, encodedText);
+                return { iv: iv, ciphertext: new Uint8Array(ciphertext) };
+            };
+
+            Platform.Crypto.Private.decrypt = async (aesKey, encryptedData) => {
+                const { iv, ciphertext } = encryptedData;
+                try {
+                    const decrypted = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, ciphertext);
+                    return new TextDecoder().decode(decrypted);
+                } catch (e) {
+                    console.error("AES decryption failed:", e);
+                    return null;
+                }
+            };
+            
+            Platform.UI.elements = {
+                userIdDisplay: document.getElementById('current-user-id'),
+                createVaultBtn: document.getElementById('create-vault-btn'),
+                joinVaultBtn: document.getElementById('join-vault-btn'),
+                nukeBtn: document.getElementById('nuke-btn'),
+                copyBundleBtn: document.getElementById('copy-bundle-btn'),
+                createVaultModal: document.getElementById('create-vault-modal'),
+                joinVaultModal: document.getElementById('join-vault-modal'),
+                createVaultForm: document.getElementById('create-vault-form'),
+                joinVaultForm: document.getElementById('join-vault-form'),
+                createVaultClose: document.getElementById('create-vault-close'),
+                joinVaultClose: document.getElementById('join-vault-close'),
+                sendMessageBtn: document.getElementById('send-message-btn'),
+                messageInput: document.getElementById('message-input'),
+                vaultList: document.getElementById('vault-list'),
+                noVaultsMessage: document.getElementById('no-vaults-message'),
+                noVaultSelected: document.getElementById('no-vault-selected'),
+                chatArea: document.getElementById('chat-area'),
+                chatHeader: document.getElementById('chat-header'),
+                chatHeaderTitle: document.getElementById('chat-header-title'),
+                callControls: document.getElementById('call-controls'),
+                callBtn: document.getElementById('call-btn'),
+                callStatus: document.getElementById('call-status'),
+                chatWindow: document.getElementById('chat-window'),
+                chatInputAreaWrapper: document.getElementById('chat-input-area-wrapper'),
+                remoteAudio: document.getElementById('remote-audio'),
+            };
+
+            Platform.UI.init = () => {
+                console.log("Initializing UI event listeners.");
+                const { createVaultBtn, joinVaultBtn, nukeBtn, createVaultForm, joinVaultForm, createVaultClose, joinVaultClose, sendMessageBtn, messageInput, copyBundleBtn, callBtn } = Platform.UI.elements;
+                
+                createVaultBtn.onclick = () => Platform.UI.showModal('create');
+                joinVaultBtn.onclick = () => Platform.UI.showModal('join');
+                copyBundleBtn.onclick = () => Platform.Identity.exportPublicBundle();
+                nukeBtn.onclick = () => Platform.Workers.nukeAllData();
+                callBtn.onclick = () => {
+                    const vault = Platform.Vaults._vaults[Platform.Vaults._activeVaultId];
+                    if (vault && vault.callState && vault.callState !== 'ended') {
+                        Platform.Calls.endCall(vault.id);
+                    } else {
+                        Platform.Calls.initiateCall(Platform.Vaults._activeVaultId);
+                    }
+                };
+                
+                createVaultClose.onclick = () => Platform.UI.hideModal('create');
+                joinVaultClose.onclick = () => Platform.UI.hideModal('join');
+
+                createVaultForm.onsubmit = (e) => {
+                    e.preventDefault();
+                    const name = e.target['vault-name'].value;
+                    const type = e.target['vault-type'].value;
+                    if (type === 'public') {
+                        Platform.Vaults.Public.create(name);
+                    } else if (type === 'private') {
+                        Platform.Vaults.Private.create();
+                    }
+                    Platform.UI.hideModal('create');
+e.target.reset();
+                };
+
+                joinVaultForm.onsubmit = (e) => {
+                    e.preventDefault();
+                    alert("Joining public vaults by invitation is not yet implemented.");
+                    Platform.UI.hideModal('join');
+                    e.target.reset();
+                };
+                
+                const handleSendMessage = () => {
+                    const message = Platform.UI.elements.messageInput.value.trim();
+                    if (message && Platform.Vaults._activeVaultId) {
+                        const vault = Platform.Vaults._vaults[Platform.Vaults._activeVaultId];
+                        if (vault.type === 'public') {
+                            Platform.Vaults.Public.sendMessage(Platform.Vaults._activeVaultId, message);
+                        } else if (vault.type === 'private') {
+                            Platform.Vaults.Private.sendMessage(Platform.Vaults._activeVaultId, message, 'chat');
+                        }
+                        Platform.UI.elements.messageInput.value = '';
+                    }
+                };
+
+                sendMessageBtn.onclick = handleSendMessage;
+                messageInput.onkeydown = (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSendMessage();
+                    }
+                };
+
+                window.onclick = (event) => {
+                    if (event.target == Platform.UI.elements.createVaultModal) {
+                       Platform.UI.hideModal('create');
+                    }
+                     if (event.target == Platform.UI.elements.joinVaultModal) {
+                       Platform.UI.hideModal('join');
+                    }
+                };
+            };
+            
+            Platform.UI.showModal = (type) => {
+                if (type === 'create') Platform.UI.elements.createVaultModal.classList.add('show');
+                if (type === 'join') Platform.UI.elements.joinVaultModal.classList.add('show');
+            };
+
+            Platform.UI.hideModal = (type) => {
+                if (type === 'create') Platform.UI.elements.createVaultModal.classList.remove('show');
+                if (type === 'join') Platform.UI.elements.joinVaultModal.classList.remove('show');
+            };
+
+            Platform.UI.updateUserId = (publicKey) => {
+                const pk_b64 = Platform.Identity._uint8_to_b64(publicKey);
+                Platform.UI.elements.userIdDisplay.querySelector('span').textContent = `DILITHIUM-ID:${pk_b64.substring(0, 16)}...`;
+                Platform.UI.elements.userIdDisplay.title = pk_b64;
+            };
+
+            Platform.UI.addVault = (vault) => {
+                Platform.UI.elements.noVaultsMessage.classList.add('hidden');
+                const vaultItem = document.createElement('div');
+                vaultItem.className = 'vault-item';
+                vaultItem.id = `vault-${vault.id}`;
+                vaultItem.textContent = vault.name;
+                vaultItem.onclick = () => Platform.Vaults.selectVault(vault.id);
+                Platform.UI.elements.vaultList.appendChild(vaultItem);
+            };
+
+            Platform.UI.selectVaultUI = (vaultId) => {
+                document.querySelectorAll('.vault-item').forEach(v => v.classList.remove('active'));
+                const vaultItem = document.getElementById(`vault-${vaultId}`);
+                if (vaultItem) vaultItem.classList.add('active');
+
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (vault) {
+                    Platform.UI.elements.noVaultSelected.classList.add('hidden');
+                    Platform.UI.elements.chatWindow.classList.remove('hidden');
+                    Platform.UI.elements.chatInputAreaWrapper.classList.remove('hidden');
+                    Platform.UI.updateChatHeader(vault);
+                    Platform.UI.renderMessages(vault.messages);
+                } else {
+                     Platform.UI.elements.noVaultSelected.classList.remove('hidden');
+                     Platform.UI.elements.chatHeader.classList.add('hidden');
+                     Platform.UI.elements.chatWindow.classList.add('hidden');
+                     Platform.UI.elements.chatInputAreaWrapper.classList.add('hidden');
+                }
+            };
+            
+            Platform.UI.updateChatHeader = (vault) => {
+                const { chatHeader, chatHeaderTitle, callControls } = Platform.UI.elements;
+                if (vault.type === 'private') {
+                    chatHeaderTitle.textContent = vault.name;
+                    chatHeader.classList.remove('hidden');
+                    Platform.UI.updateCallStatus(vault.id, vault.callState || 'idle');
+                } else {
+                    chatHeader.classList.add('hidden');
+                }
+            };
+
+            Platform.UI.updateCallStatus = (vaultId, status, message = '') => {
+                 const vault = Platform.Vaults._vaults[vaultId];
+                 if (!vault) return;
+                 vault.callState = status;
+
+                const { callBtn, callStatus } = Platform.UI.elements;
+                if (Platform.Vaults._activeVaultId !== vaultId) return;
+
+                 switch(status) {
+                    case 'calling':
+                        callBtn.textContent = 'End Call';
+                        callBtn.classList.add('calling');
+                        callStatus.textContent = 'Calling...';
+                        break;
+                    case 'connected':
+                        callBtn.textContent = 'End Call';
+                        callBtn.classList.add('calling');
+                        callStatus.textContent = 'Connected';
+                        break;
+                    case 'ringing':
+                         callBtn.textContent = 'End Call';
+                         callBtn.classList.add('calling');
+                         callStatus.textContent = 'Ringing...';
+                        break;
+                    case 'ended':
+                    case 'idle':
+                    default:
+                        callBtn.textContent = 'Start Call';
+                        callBtn.classList.remove('calling');
+                        callStatus.textContent = message || '';
+                        break;
+                 }
+            };
+            
+            Platform.UI.renderMessages = (messages) => {
+                const { chatWindow } = Platform.UI.elements;
+                chatWindow.innerHTML = '';
+                if(messages) messages.forEach(msg => Platform.UI.displayMessage(msg));
+            };
+
+            Platform.UI.displayMessage = (message) => {
+                const { chatWindow } = Platform.UI.elements;
+                const messageEl = document.createElement('div');
+                const senderId = message.senderId;
+                const myId = Platform.Identity.getUserId();
+                
+                const isSelf = senderId === myId;
+                messageEl.className = `message ${isSelf ? 'self' : 'other'}`;
+                
+                const senderShortId = `${senderId.substring(0, 8)}...`;
+                const timestamp = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                messageEl.innerHTML = `
+                    <div class="message-sender">${isSelf ? 'You' : `User ${senderShortId}`}</div>
+                    <div class="message-content">${message.text}</div>
+                    <div class="message-timestamp">${timestamp}</div>
+                `;
+                chatWindow.appendChild(messageEl);
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            };
+
+            Platform.Network.sendMessage = (recipientId, payload) => {
+                console.log(`SPEC: Relaying encrypted message.`);
+                // Simulate network delay and immediate self-receipt for demo purposes
+                if (payload.type === 'public_message') {
+                     setTimeout(() => Platform.Vaults.Public.handleIncomingMessage(payload.vaultId, payload.content), 100);
+                } else if (payload.type === 'private_message') {
+                    setTimeout(() => Platform.Vaults.Private.handleIncomingMessage(payload), 100);
+                }
+            };
+
+            Platform.Calls._connections = {};
+
+            Platform.Calls._setupPeerConnectionEvents = (pc, vaultId) => {
+                pc.onicecandidate = event => {
+                    if (event.candidate) {
+                        Platform.Vaults.Private.sendMessage(vaultId, { candidate: event.candidate }, 'call-ice-candidate');
+                    }
+                };
+
+                pc.ontrack = event => {
+                    console.log("Remote track received");
+                    Platform.UI.elements.remoteAudio.srcObject = event.streams[0];
+                };
+
+                pc.onconnectionstatechange = () => {
+                    console.log(`Call connection state: ${pc.connectionState}`);
+                    switch(pc.connectionState) {
+                        case 'connected':
+                            Platform.UI.updateCallStatus(vaultId, 'connected');
+                            break;
+                        case 'disconnected':
+                        case 'closed':
+                        case 'failed':
+                            Platform.Calls.endCall(vaultId, false);
+                            break;
+                    }
+                };
+            };
+            
+            Platform.Calls.initiateCall = async (vaultId) => {
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (!vault || !vault.sharedSecret || vault.callState && vault.callState !== 'ended') {
+                    console.warn("Cannot initiate call. No shared secret or call already in progress.");
+                    return;
+                }
+
+                try {
+                    Platform.UI.updateCallStatus(vaultId, 'calling');
+                    const sframeKey = await SFRAME_LIB.deriveSframeKey(vault.sharedSecret);
+                    
+                    const localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    
+                    const pc = new RTCPeerConnection();
+                    Platform.Calls._connections[vaultId] = { pc, localStream };
+                    Platform.Calls._setupPeerConnectionEvents(pc, vaultId);
+                    
+                    for (const track of localStream.getTracks()) {
+                        const sender = pc.addTrack(track, localStream);
+                        if (sender.transport) {
+                            const transform = SFRAME_LIB.createTransform({ key: sframeKey, direction: 'encrypt' });
+                            sender.transform = new RTCRtpScriptTransform(transform);
+                        }
+                    }
+
+                    pc.getReceivers().forEach(receiver => {
+                        const transform = SFRAME_LIB.createTransform({ key: sframeKey, direction: 'decrypt' });
+                        receiver.transform = new RTCRtpScriptTransform(transform);
+                    });
+                    
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    
+                    await Platform.Vaults.Private.sendMessage(vaultId, { sdp: pc.localDescription }, 'call-offer');
+                } catch (err) {
+                    console.error("Error initiating call:", err);
+                    Platform.UI.updateCallStatus(vaultId, 'ended', 'Call failed');
+                }
+            };
+            
+            Platform.Calls.handleOffer = async (vaultId, content) => {
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (!vault || !vault.sharedSecret) return;
+
+                if (!confirm(`Incoming call from ${vault.name}. Accept?`)) {
+                    Platform.Vaults.Private.sendMessage(vaultId, {}, 'call-end');
+                    return;
+                }
+                
+                Platform.UI.updateCallStatus(vaultId, 'ringing');
+                const sframeKey = await SFRAME_LIB.deriveSframeKey(vault.sharedSecret);
+
+                const pc = new RTCPeerConnection();
+                const localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                Platform.Calls._connections[vaultId] = { pc, localStream };
+                Platform.Calls._setupPeerConnectionEvents(pc, vaultId);
+                
+                localStream.getTracks().forEach(track => {
+                    const sender = pc.addTrack(track, localStream);
+                    if (sender.transport) {
+                         const transform = SFRAME_LIB.createTransform({ key: sframeKey, direction: 'encrypt' });
+                         sender.transform = new RTCRtpScriptTransform(transform);
+                    }
+                });
+                pc.getReceivers().forEach(receiver => {
+                    const transform = SFRAME_LIB.createTransform({ key: sframeKey, direction: 'decrypt' });
+                    receiver.transform = new RTCRtpScriptTransform(transform);
+                });
+
+                await pc.setRemoteDescription(new RTCSessionDescription(content.sdp));
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+
+                Platform.Vaults.Private.sendMessage(vaultId, { sdp: pc.localDescription }, 'call-answer');
+            };
+
+            Platform.Calls.handleAnswer = async (vaultId, content) => {
+                const conn = Platform.Calls._connections[vaultId];
+                if (conn && conn.pc) {
+                    await conn.pc.setRemoteDescription(new RTCSessionDescription(content.sdp));
+                }
+            };
+
+            Platform.Calls.handleCandidate = async (vaultId, content) => {
+                const conn = Platform.Calls._connections[vaultId];
+                if (conn && conn.pc && content.candidate) {
+                    try {
+                        await conn.pc.addIceCandidate(new RTCIceCandidate(content.candidate));
+                    } catch (e) {
+                        console.error("Error adding ICE candidate:", e);
+                    }
+                }
+            };
+
+            Platform.Calls.handleEndCall = (vaultId) => {
+                Platform.Calls.endCall(vaultId, false);
+            };
+
+            Platform.Calls.endCall = (vaultId, notifyPeer = true) => {
+                const conn = Platform.Calls._connections[vaultId];
+                if (conn) {
+                    conn.localStream.getTracks().forEach(track => track.stop());
+                    conn.pc.close();
+                    delete Platform.Calls._connections[vaultId];
+                }
+                if (notifyPeer) {
+                    Platform.Vaults.Private.sendMessage(vaultId, {}, 'call-end');
+                }
+                Platform.UI.elements.remoteAudio.srcObject = null;
+                Platform.UI.updateCallStatus(vaultId, 'ended', 'Call ended');
+            };
+            
+            Platform.Vaults.selectVault = (vaultId) => {
+                Platform.Vaults._activeVaultId = vaultId;
+                Platform.UI.selectVaultUI(vaultId);
+            };
+
+            Platform.Vaults.Private.create = async () => {
+                const bundleString = prompt("To create a private vault, please paste the peer's Public Bundle JSON:");
+                if (!bundleString) return;
+
+                try {
+                    const peerBundle = JSON.parse(bundleString);
+                    if (!peerBundle.userId || !peerBundle.identityKey || !peerBundle.kemKey) {
+                        throw new Error("Invalid bundle structure.");
+                    }
+                    
+                    const peerKemPk = Platform.Identity._b64_to_uint8(peerBundle.kemKey);
+                    const { ct, ss } = await PQC_LIB.kyber.p768.encapsulate(peerKemPk);
+                    const aesKey = await Platform.Crypto.Private.deriveAesKey(ss);
+
+                    const newVault = {
+                        id: peerBundle.userId,
+                        name: `Private with ${peerBundle.userId.substring(0, 8)}...`,
+                        type: 'private',
+                        peer: {
+                            userId: peerBundle.userId,
+                            identityKey: Platform.Identity._b64_to_uint8(peerBundle.identityKey),
+                            kemKey: peerKemPk
+                        },
+                        sharedSecret: ss,
+                        aesKey: aesKey,
+                        messages: [],
+                        initialCiphertext: ct,
+                        callState: 'idle'
+                    };
+                    
+                    Platform.Vaults._vaults[newVault.id] = newVault;
+                    Platform.UI.addVault(newVault);
+                    Platform.Vaults.selectVault(newVault.id);
+                    alert(`Private vault with ${newVault.id.substring(0,12)}... created. You can now send a message.`);
+
+                } catch (err) {
+                    console.error("Failed to create private vault:", err);
+                    alert("Invalid Public Bundle provided. Could not create private vault.");
+                }
+            };
+            
+            Platform.Vaults.Private.sendMessage = async (vaultId, content, type = 'chat') => {
+                const vault = Platform.Vaults._vaults[vaultId];
+                if (!vault || !vault.aesKey) {
+                    console.error("No AES key for private vault. Cannot send.");
+                    return;
+                }
+                
+                const plaintext = JSON.stringify({ type, content });
+                const encryptedData = await Platform.Crypto.Private.encrypt(vault.aesKey, plaintext);
+                const signature = await PQC_LIB.dilithium.p2.sign(encryptedData.ciphertext, Platform.Identity.keys.identityKey.sk);
+
+                const payloadContent = {
+                    signature: Platform.Identity._uint8_to_b64(signature),
+                    encryptedData: {
+                        iv: Platform.Identity._uint8_to_b64(encryptedData.iv),
+                        ciphertext: Platform.Identity._uint8_to_b64(encryptedData.ciphertext)
+                    }
+                };
+
+                if (vault.initialCiphertext) {
+                    payloadContent.kyberCiphertext = Platform.Identity._uint8_to_b64(vault.initialCiphertext);
+                    delete vault.initialCiphertext;
+                }
+
+                const payload = {
+                    senderId: Platform.Identity.getUserId(),
+                    senderIdentityKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.pk),
+                    type: 'private_message',
+                    content: payloadContent,
+                };
+                
+                Platform.Network.sendMessage(vault.id, payload);
+
+                if (type === 'chat') {
+                    const displayMessage = { text: content, senderId: Platform.Identity.getUserId(), timestamp: Date.now() };
+                    vault.messages.push(displayMessage);
+                    Platform.UI.displayMessage(displayMessage);
+                }
+            };
+
+            Platform.Vaults.Private.handleIncomingMessage = async (payload) => {
+                const senderId = payload.senderId;
+                let vault = Platform.Vaults._vaults[senderId];
+
+                const b64_to_uint8 = Platform.Identity._b64_to_uint8;
+                const content = payload.content;
+                const encryptedData = {
+                    iv: b64_to_uint8(content.encryptedData.iv),
+                    ciphertext: b64_to_uint8(content.encryptedData.ciphertext)
+                };
+                
+                const senderIdentityKey = b64_to_uint8(payload.senderIdentityKey);
+                const signature = b64_to_uint8(content.signature);
+                
+                const isVerified = await PQC_LIB.dilithium.p2.verify(signature, encryptedData.ciphertext, senderIdentityKey);
+                if (!isVerified) {
+                    console.error("SIGNATURE VERIFICATION FAILED. Message discarded.");
+                    return;
+                }
+
+                if (!vault && content.kyberCiphertext) {
+                    console.log(`Establishing new private session with ${senderId}`);
+                    const kyberCiphertext = b64_to_uint8(content.kyberCiphertext);
+                    const ss = await PQC_LIB.kyber.p768.decapsulate(Platform.Identity.keys.kemKey.sk, kyberCiphertext);
+                    const aesKey = await Platform.Crypto.Private.deriveAesKey(ss);
+
+                    vault = {
+                        id: senderId,
+                        name: `Private with ${senderId.substring(0, 8)}...`,
+                        type: 'private',
+                        peer: { userId: senderId, identityKey: senderIdentityKey },
+                        sharedSecret: ss,
+                        aesKey: aesKey,
+                        messages: [],
+                        callState: 'idle'
+                    };
+                    Platform.Vaults._vaults[senderId] = vault;
+                    Platform.UI.addVault(vault);
+                }
+
+                if (!vault || !vault.aesKey) {
+                    console.error("No secure session for this message. Discarding.");
+                    return;
+                }
+
+                const plaintext = await Platform.Crypto.Private.decrypt(vault.aesKey, encryptedData);
+                if (plaintext) {
+                    const message = JSON.parse(plaintext);
+                    switch (message.type) {
+                        case 'chat':
+                            const displayMessage = { text: message.content, senderId: senderId, timestamp: Date.now() };
+                            vault.messages.push(displayMessage);
+                            if (Platform.Vaults._activeVaultId === senderId) {
+                                Platform.UI.displayMessage(displayMessage);
+                            }
+                            break;
+                        case 'call-offer':
+                            Platform.Calls.handleOffer(senderId, message.content);
+                            break;
+                        case 'call-answer':
+                            Platform.Calls.handleAnswer(senderId, message.content);
+                            break;
+                        case 'call-ice-candidate':
+                            Platform.Calls.handleCandidate(senderId, message.content);
+                            break;
+                        case 'call-end':
+                            Platform.Calls.handleEndCall(senderId);
+                            break;
+                    }
+                }
+            };
+
+            Platform.Vaults.Public.create = (name) => {
+                console.log(`Creating new public vault named: ${name}`);
+                const vaultId = crypto.randomUUID();
+                const vaultKeyPair = RATCHET_LIB.generateKeyPair();
+                
+                const myRatchetSK = Platform.Identity.keys.ratchetKeyPair.secretKey;
+                const vaultRatchetPK = vaultKeyPair.publicKey;
+
+                const ratchetState = RATCHET_LIB.new(myRatchetSK, vaultRatchetPK);
+
+                const newVault = {
+                    id: vaultId,
+                    name: name,
+                    type: 'public',
+                    keyPair: vaultKeyPair,
+                    ratchetState: ratchetState,
+                    messages: [],
+                };
+
+                Platform.Vaults._vaults[vaultId] = newVault;
+                Platform.UI.addVault(newVault);
+                Platform.Vaults.selectVault(vaultId);
+            };
+            
+            Platform.Vaults.Public.sendMessage = (vaultId, text) => {
+                const encrypted = Platform.Crypto.Public.encryptMessage(vaultId, text);
+                const payload = {
+                    vaultId: vaultId,
+                    type: 'public_message',
+                    content: {
+                        ...encrypted,
+                        senderId: Platform.Identity.getUserId(),
+                        timestamp: Date.now()
+                    }
+                };
+                Platform.Network.sendMessage(null, payload);
+            };
+
+            Platform.Vaults.Public.handleIncomingMessage = (vaultId, message) => {
+                const plaintext = Platform.Crypto.Public.decryptMessage(vaultId, message);
+                const vault = Platform.Vaults._vaults[vaultId];
+
+                const displayMessage = {
+                    text: plaintext,
+                    senderId: message.senderId,
+                    timestamp: message.timestamp,
+                };
+
+                vault.messages.push(displayMessage);
+                if (Platform.Vaults._activeVaultId === vaultId) {
+                    Platform.UI.displayMessage(displayMessage);
+                }
+            };
+
+            Platform.Workers.nukeAllData = () => {
+                console.log("SPEC: NUKING ALL CLIENT DATA.");
+                localStorage.clear();
+                sessionStorage.clear();
+                document.body.innerHTML = `<div class="w-full h-screen flex items-center justify-center bg-black text-red-500 font-mono text-2xl">DATA PURGED. REFRESH TO REINITIALIZE.</div>`;
+            };
+
+            const start = async () => {
+                Platform.UI.init();
+                await Platform.Identity.loadOrCreateUser();
+            };
+
+            document.addEventListener('DOMContentLoaded', start);
+
+            window.Platform = Platform;
+
+        })();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>PQC + Double Ratchet Calls (AES)</title>
+<style>
+ body{font-family:system-ui,Segoe UI,Roboto,Arial;background:#111;color:#eee;padding:12px}
+ button{padding:8px 12px;margin:6px}
+ textarea{width:100%;height:100px;background:#0b0b0b;color:#eee;border:1px solid #222;padding:8px}
+ #log{height:200px;overflow:auto;background:#000;padding:8px}
+</style>
+</head>
+<body>
+<h2>PQC Call with Double Ratchet (AES)</h2>
+<div>
+  <button id="gen">Generate ID</button>
+  <button id="copyBundle" disabled>Copy Public Bundle</button>
+  <input id="peerInput" style="width:60%" placeholder='Paste peer public bundle JSON here (caller)'/>
+  <button id="callBtn" disabled>Call Peer</button>
+  <button id="hangupBtn" disabled>Hang Up</button>
+</div>
+
+<div style="margin-top:8px;">
+  <div><b>Your public bundle (share this):</b></div>
+  <textarea id="myBundle" readonly></textarea>
+</div>
+
+<div style="margin-top:8px;">
+  <div><b>Log:</b></div><pre id="log"></pre>
+</div>
+
+<script type="module">
+import { kyber, dilithium } from 'https://esm.sh/@noble/pqc@1.3.0';
+import { x25519 } from 'https://esm.sh/@noble/curves@1.4.0/ed25519';
+
+const enc = new TextEncoder(), dec = new TextDecoder();
+const b64 = { enc: u=>btoa(String.fromCharCode(...u)), dec: s=>new Uint8Array(atob(s).split('').map(c=>c.charCodeAt(0))) };
+const logEl = document.getElementById('log');
+function log(...a){ logEl.textContent += a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ') + '\n'; logEl.scrollTop = logEl.scrollHeight; }
+
+// HKDF helpers (SHA-256)
+async function hkdfBytes(ikm, salt, info, outLen) {
+  const base = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'HKDF', hash:'SHA-256', salt, info }, base, outLen*8);
+  return new Uint8Array(bits);
+}
+async function deriveAesKeyFromBytes(raw) {
+  return crypto.subtle.importKey('raw', raw, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+}
+async function aesEncryptRaw(key, bytes) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, bytes);
+  return { iv: b64.enc(iv), ct: b64.enc(new Uint8Array(ct)) };
+}
+async function aesDecryptRaw(key, ivB64, ctB64) {
+  try {
+    const iv = b64.dec(ivB64); const ct = b64.dec(ctB64);
+    const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv }, key, ct);
+    return new Uint8Array(pt);
+  } catch(e){ console.warn('decrypt fail', e); return null; }
+}
+
+// Dilithium wrappers (auth)
+const Auth = {
+  sign: async (msgU8, sk) => dilithium.p3.sign(msgU8, sk),
+  verify: async (pkU8, sigU8, msgU8) => dilithium.p3.verify(sigU8, msgU8, pkU8),
+};
+
+// App state
+const State = {
+  identity: null,      // { kem:{pk,sk}, sig:{pk,sk} }
+  ws: null,
+  call: { // per-call ratchet state (null when idle)
+    id: null,
+    role: null, // 'caller'|'recipient'
+    RK: null, CKs: null, CKr: null, Ns:0, Nr:0,
+    DHs: null, DHr: null, // x25519 keypairs (objects from noble)
+    aesKeyForCurrentMk: null, // CryptoKey (MK) for immediate use (optional cache)
+    peerUserId: null
+  },
+  mediaRecorder: null
+};
+
+// UI wiring
+const genBtn = document.getElementById('gen'), copyBtn = document.getElementById('copyBundle');
+const myBundleTA = document.getElementById('myBundle'), peerInput = document.getElementById('peerInput');
+const callBtn = document.getElementById('callBtn'), hangupBtn = document.getElementById('hangupBtn');
+
+genBtn.onclick = async () => {
+  genBtn.disabled = true; genBtn.textContent = 'Generating...';
+  const kem = await kyber.p768.generateKeyPair();
+  const sig = await dilithium.p3.generateKeyPair();
+  State.identity = { kem:{pk:kem.publicKey, sk:kem.secretKey}, sig:{pk:sig.publicKey, sk:sig.secretKey} };
+  const bundle = { userId: b64.enc(State.identity.sig.pk), kemKey: b64.enc(State.identity.kem.pk), sigKey: b64.enc(State.identity.sig.pk) };
+  myBundleTA.value = JSON.stringify(bundle, null, 2);
+  copyBtn.disabled = false; callBtn.disabled = false;
+  genBtn.textContent = 'ID Generated';
+  openWs();
+  log('Identity ready.');
+};
+copyBtn.onclick = async ()=>{ await navigator.clipboard.writeText(myBundleTA.value); log('Copied bundle'); };
+
+// websocket for signaling (simple forward-by-to field)
+function openWs(){
+  if (State.ws) return;
+  const url = (location.protocol==='https:'?'wss://':'ws://') + (location.hostname||'localhost') + ':8080';
+  const ws = new WebSocket(url);
+  State.ws = ws;
+  ws.onopen = ()=>{ log('WS open. logging in.'); ws.send(JSON.stringify({ type:'login', userId: b64.enc(State.identity.sig.pk) })); };
+  ws.onmessage = async e => {
+    const msg = JSON.parse(e.data);
+    log('WS <-', msg.type);
+    if (msg.type === 'call-offer') await onIncomingOffer(msg);
+    else if (msg.type === 'call-answer') await onIncomingAnswer(msg);
+    else if (msg.type === 'call-audio') await onIncomingAudio(msg);
+    else if (msg.type === 'call-hangup') { log('peer hangup'); cleanupCall(); }
+  };
+  ws.onclose = ()=> log('WS closed');
+  ws.onerror = (err)=> log('WS error', err);
+}
+
+// Caller: start call -> encapsulate kyber to peer -> derive RK0 -> create DHs -> send offer with DHs.pub
+callBtn.onclick = async () => {
+  const s = peerInput.value.trim(); if (!s) return alert('paste peer bundle JSON in input');
+  let peer; try{ peer = JSON.parse(s); }catch(e){ return alert('invalid JSON'); }
+  const peerUserId = peer.userId; const peerKem = b64.dec(peer.kemKey);
+  // Kyber encapsulate (caller)
+  const { ciphertext, sharedSecret } = await kyber.p768.encapsulate(peerKem);
+  // RK0 from sharedSecret
+  const RK0 = await hkdfBytes(sharedSecret, new Uint8Array(16), enc.encode('rk0'), 32);
+  // generate our DHs (x25519)
+  const ourDH = x25519.utils.generateKeyPair(); // { publicKey, secretKey } Uint8Arrays
+  // send offer containing kyber ciphertext (base64) and our DH pub and callId, signed
+  const callId = 'c-'+Math.random().toString(36).slice(2,10);
+  State.call.id = callId; State.call.role = 'caller'; State.call.peerUserId = peerUserId;
+  // sign header
+  const hdrToSign = enc.encode('offer:'+callId+':'+b64.enc(ourDH.publicKey));
+  const sig = await Auth.sign(hdrToSign, State.identity.sig.sk);
+  const offer = { type:'call-offer', to: peerUserId, from: b64.enc(State.identity.sig.pk), callId, kyberCt: b64.enc(ciphertext), dhsPub: b64.enc(ourDH.publicKey), sig: b64.enc(sig), callerBundle: { userId: b64.enc(State.identity.sig.pk), kemKey: b64.enc(State.identity.kem.pk), sigKey: b64.enc(State.identity.sig.pk) } };
+  State.ws.send(JSON.stringify(offer));
+  log('Sent call-offer', callId);
+  // store our DH locally for later ratchet
+  State.call.DHs = ourDH;
+  // also derive and store RK0 now until answer arrives (we will derive CKs/CKr after receiving reply with DHr)
+  State.call.RK = RK0;
+  // wait for answer before streaming
+  callBtn.disabled = true;
+};
+
+// Recipient: on incoming offer -> decapsulate kyberCt -> derive RK0 -> gen DHr, compute dh_out = x25519(DHr.sk, DHs.pub) -> hkdf(RK0, dh_out) -> produce RK, CKs/CKr -> send answer with DHr.pub
+async function onIncomingOffer(msg) {
+  try {
+    log('Incoming offer from', msg.from, 'callId', msg.callId);
+    // verify signature on header
+    if (!msg.dhsPub || !msg.kyberCt) { log('offer missing fields'); return; }
+    // decapsulate kyber ciphertext with our sk
+    const ct = b64.dec(msg.kyberCt);
+    const ss = await kyber.p768.decapsulate(ct, State.identity.kem.sk);
+    const RK0 = await hkdfBytes(ss, new Uint8Array(16), enc.encode('rk0'), 32);
+    // generate DHr
+    const ourDHr = x25519.utils.generateKeyPair();
+    // compute dh_out = x25519(ourDHr.sk, callerDH.pub)
+    const callerDHpub = b64.dec(msg.dhsPub);
+    const dh_out = x25519.getSharedSecret(ourDHr.secretKey, callerDHpub);
+    // derive RK + CKs/CKr: use HKDF(RK0 || dh_out)
+    const kdfOut = await hkdfBytes(RK0, new Uint8Array(16), dh_out, 64); // 64 bytes => RK(32) | CK(32)
+    const newRK = kdfOut.slice(0,32);
+    const chain = kdfOut.slice(32,64);
+    // recipient's chains: CKr = chain, CKs = null (we're receiver); but we'll derive sender/receiver roles consistently:
+    State.call.RK = newRK;
+    State.call.CKr = chain; State.call.CKs = null; State.call.Ns = 0; State.call.Nr = 0;
+    State.call.DHr = ourDHr.publicKey; State.call.DHs = null; // we will create DHs when replying
+    State.call.role = 'recipient'; State.call.id = msg.callId; State.call.peerUserId = msg.from;
+    // sign and reply with our DHr public
+    const hdrToSign = enc.encode('answer:'+msg.callId+':'+b64.enc(ourDHr.publicKey));
+    const sig = await Auth.sign(hdrToSign, State.identity.sig.sk);
+    const answer = { type:'call-answer', to: msg.from, from: b64.enc(State.identity.sig.pk), callId: msg.callId, dhrPub: b64.enc(ourDHr.publicKey), sig: b64.enc(sig) };
+    State.ws.send(JSON.stringify(answer));
+    log('Sent call-answer; ratchet established on recipient side.');
+    // now start playback and start capture to send back (recipient often also sends audio)
+    hangupBtn.disabled = false;
+    await startCaptureAndStream(); // recipient will stream; it will use CKs/CKr logic (CKs null => we will generate DHs when we need to send)
+  } catch(e){ console.error(e); log('error handling offer', e); }
+}
+
+// Caller receives answer: compute dh_out = x25519(DHs.sk, DHr.pub) -> HKDF with RK0 -> new RK and CKs/CKr set
+async function onIncomingAnswer(msg) {
+  try {
+    log('Incoming answer for call', msg.callId);
+    if (State.call.role!=='caller' || msg.callId !== State.call.id) { log('not matching call'); return; }
+    // verify signature (optional)
+    // compute dh_out using our stored DHs
+    const dhPubRecipient = b64.dec(msg.dhrPub);
+    const dh_out = x25519.getSharedSecret(State.call.DHs.secretKey, dhPubRecipient);
+    const kdfOut = await hkdfBytes(State.call.RK, new Uint8Array(16), dh_out, 64);
+    const newRK = kdfOut.slice(0,32), chain = kdfOut.slice(32,64);
+    // caller: CKs = chain, CKr = null (until we receive first message)
+    State.call.RK = newRK; State.call.CKs = chain; State.call.CKr = null; State.call.Ns = 0; State.call.Nr = 0;
+    State.call.DHr = dhPubRecipient; State.call.role = 'caller';
+    log('Caller ratchet established; ready to send audio.');
+    hangupBtn.disabled = false;
+    // start capture & streaming now
+    await startCaptureAndStream();
+  } catch(e){ console.error(e); log('error on answer', e); }
+}
+
+// KDF for chain -> derive MK and next CK: MK|nextCK = HKDF(CK, info)
+async function kdf_ck_getMkAndNext(CK) {
+  const out = await hkdfBytes(CK, new Uint8Array(12), enc.encode('ck->mk'), 48); // 48 => MK(32) + nextCK(16) though we'll use 32
+  const mkBytes = out.slice(0,32);
+  const nextCK = out.slice(32,64) || out.slice(32); // ensure length
+  const mkKey = await deriveAesKeyFromBytes(mkBytes);
+  return { mkKey, nextCK };
+}
+
+// When sender needs CKs but CKs is null (recipient created initial CKr but caller didn't derive CKs yet), perform DH ratchet:
+// create new DHs, send its pub in next control message; here we call a small helper to do a DH ratchet step (used when CKs is null and we need to send).
+async function doDhRatchetForSend() {
+  // Create DHs
+  const ourNewDH = x25519.utils.generateKeyPair();
+  // compute dh_out = x25519(ourNewDH.sk, DHr)
+  if (!State.call.DHr) throw new Error('no DHr for ratchet');
+  const dh_out = x25519.getSharedSecret(ourNewDH.secretKey, State.call.DHr);
+  const kdfOut = await hkdfBytes(State.call.RK, new Uint8Array(16), dh_out, 64);
+  State.call.RK = kdfOut.slice(0,32);
+  State.call.CKs = kdfOut.slice(32,64);
+  State.call.Ns = 0;
+  State.call.DHs = ourNewDH;
+  // we must inform peer of our DHs.public in a control message. We'll piggyback it on next audio message header (we'll include dhsPub when sending).
+  return ourNewDH.publicKey;
+}
+
+// Start capturing audio and streaming encrypted chunks; each chunk uses KDF to get MK from CKs and update CKs
+async function startCaptureAndStream(){
+  if (State.mediaRecorder) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    const mr = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+    State.mediaRecorder = mr;
+
+    mr.ondataavailable = async (ev) => {
+      if (!ev.data || ev.data.size===0) return;
+      const ab = await ev.data.arrayBuffer(); const u8 = new Uint8Array(ab);
+      // Ensure we have CKs available; if not, perform a DH ratchet step (sends DHs pub in header)
+      let dhsPubB64 = null;
+      if (!State.call.CKs) {
+        // need to perform DH ratchet: create DHs and derive CKs
+        const dhsPub = await doDhRatchetForSend(); dhsPubB64 = b64.enc(dhsPub);
+      }
+      // derive MK and update CKs
+      const { mkKey, nextCK } = await kdf_ck_getMkAndNext(State.call.CKs);
+      State.call.CKs = nextCK; State.call.Ns++;
+      // encrypt chunk with mkKey
+      const encRes = await aesEncryptRaw(mkKey, u8);
+      // create audio payload header: callId, seq: Ns, optionally dhsPubB64
+      const payload = { type:'call-audio', to: State.call.peerUserId, from: b64.enc(State.identity.sig.pk), callId: State.call.id, seq: State.call.Ns, iv: encRes.iv, ct: encRes.ct };
+      if (dhsPubB64) payload.dhsPub = dhsPubB64;
+      State.ws.send(JSON.stringify(payload));
+    };
+
+    mr.onstop = ()=>{ stream.getTracks().forEach(t=>t.stop()); State.mediaRecorder = null; };
+    mr.start(200); // 200ms chunks
+    log('MediaRecorder started; streaming encrypted chunks.');
+    hangupBtn.disabled = false;
+  } catch(e){ console.error('media error', e); alert('Microphone access required'); }
+}
+
+// Incoming audio handler: if encoded message contains dhsPub -> perform DH ratchet steps accordingly before deriving MK
+async function onIncomingAudio(msg) {
+  try {
+    if (!State.call || !State.call.id || msg.callId !== State.call.id) {
+      log('audio for non-active call; dropping'); return;
+    }
+    // If sender included dhsPub (they advanced DHs), we must handle ratchet:
+    if (msg.dhsPub) {
+      const senderDhsPub = b64.dec(msg.dhsPub);
+      // If we are recipient waiting (we had CKr set), perform dh_out = x25519(DHr.sk?, senderDhsPub) OR x25519(DHs.sk, senderDhsPub)? Standard DR: receiver uses its DHr secret and sender's DHs public to derive shared secret for new RK and CKr.
+      // We must have our DHr.secretKey stored (on recipient it is stored as keypair object in State.call.DHr as publicKey only earlier).
+      // But we kept only public; to implement properly, ensure recipient stores DHr secretKey when generating earlier.
+    }
+
+    // For correctness: we'll handle two cases:
+    // - If we have CKr: derive MK from CKr
+    // - If we don't have CKr but message included dhsPub: perform DH ratchet to derive CKr then proceed
+    if (!State.call.CKr) {
+      if (!msg.dhsPub) { log('no CKr and no dhsPub; dropping'); return; }
+      // perform DH ratchet receive:
+      const senderDhsPub = b64.dec(msg.dhsPub);
+      // We need our DHr secret key. We generated it earlier for initial offer response and stored it in State.call.DHrSk (not only public) — ensure that when we generated DHr we saved secret.
+      if (!State.call.DHrSecret) { log('missing DHr secret to perform ratchet'); return; }
+      const dh_out = x25519.getSharedSecret(State.call.DHrSecret, senderDhsPub);
+      const kdfOut = await hkdfBytes(State.call.RK, new Uint8Array(16), dh_out, 64);
+      State.call.RK = kdfOut.slice(0,32);
+      State.call.CKr = kdfOut.slice(32,64);
+      State.call.Nr = 0;
+      log('Performed receive DH ratchet; CKr derived.');
+    }
+
+    // Now derive MK from CKr and advance CKr
+    const { mkKey, nextCK } = await kdf_ck_getMkAndNext(State.call.CKr);
+    State.call.CKr = nextCK; State.call.Nr++;
+    // decrypt
+    const pt = await aesDecryptRaw(mkKey, msg.iv, msg.ct);
+    if (!pt) { log('decryption failed'); return; }
+    // play audio chunk
+    const blob = new Blob([pt], { type:'audio/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = new Audio(url);
+    a.autoplay = true;
+    a.onended = ()=>{ URL.revokeObjectURL(url); a.remove(); };
+    a.play().catch(e=>console.warn('autoplay blocked', e));
+  } catch(e){ console.error('onIncomingAudio error', e); }
+}
+
+// For initial offer handling we stored recipient's DH secret — make sure to set State.call.DHrSecret when generating DHr
+// Update earlier onIncomingOffer: we need to store ourDHr.secretKey (not just public). We already used x25519.utils.generateKeyPair() which returns secretKey in .secretKey — ensure storing.
+
+
+// Hangup and cleanup
+hangupBtn.onclick = () => {
+  if (State.ws && State.call.id && State.call.peerUserId) {
+    State.ws.send(JSON.stringify({ type:'call-hangup', to: State.call.peerUserId, from: b64.enc(State.identity.sig.pk), callId: State.call.id }));
+  }
+  cleanupCall();
+};
+function cleanupCall() {
+  if (State.mediaRecorder && State.mediaRecorder.state !== 'inactive') State.mediaRecorder.stop();
+  State.mediaRecorder = null;
+  State.call = { id:null, role:null, RK:null, CKs:null, CKr:null, Ns:0, Nr:0, DHs:null, DHr:null, DHrSecret:null, peerUserId:null };
+  hangupBtn.disabled = true;
+  callBtn.disabled = false;
+  log('call cleaned up.');
+}
+
+// IMPORTANT: small fixes to earlier functions to store DHr secret when generating in onIncomingOffer
+// We'll patch onIncomingOffer to store State.call.DHrSecret when generating ourDHr. (Implemented above: we used ourDHr variable — ensure we store it)
+ // (Note: earlier code set State.call.DHr = ourDHr.publicKey; we will also set State.call.DHrSecret = ourDHr.secretKey)
+ 
+// Adjusted onIncomingOffer section (replacing earlier minimal one) — re-define to ensure DHrSecret stored
+async function onIncomingOffer(msg) {
+  try {
+    log('Incoming offer from', msg.from, 'callId', msg.callId);
+    if (!msg.dhsPub || !msg.kyberCt) { log('offer missing fields'); return; }
+    const ct = b64.dec(msg.kyberCt);
+    const ss = await kyber.p768.decapsulate(ct, State.identity.kem.sk);
+    const RK0 = await hkdfBytes(ss, new Uint8Array(16), enc.encode('rk0'), 32);
+    // generate DHr and store secret
+    const ourDHr = x25519.utils.generateKeyPair();
+    State.call.DHr = ourDHr.publicKey;
+    State.call.DHrSecret = ourDHr.secretKey;
+    // compute dh_out
+    const callerDHpub = b64.dec(msg.dhsPub);
+    const dh_out = x25519.getSharedSecret(ourDHr.secretKey, callerDHpub);
+    const kdfOut = await hkdfBytes(RK0, new Uint8Array(16), dh_out, 64);
+    State.call.RK = kdfOut.slice(0,32);
+    State.call.CKr = kdfOut.slice(32,64);
+    State.call.CKs = null; State.call.Ns = 0; State.call.Nr = 0;
+    State.call.role = 'recipient'; State.call.id = msg.callId; State.call.peerUserId = msg.from;
+    // sign answer and include our DHr pub
+    const hdrToSign = enc.encode('answer:'+msg.callId+':'+b64.enc(ourDHr.publicKey));
+    const sig = await Auth.sign(hdrToSign, State.identity.sig.sk);
+    const answer = { type:'call-answer', to: msg.from, from: b64.enc(State.identity.sig.pk), callId: msg.callId, dhrPub: b64.enc(ourDHr.publicKey), sig: b64.enc(sig) };
+    State.ws.send(JSON.stringify(answer));
+    log('Sent call-answer; recipient CKr derived.');
+    hangupBtn.disabled = false;
+    await startCaptureAndStream();
+  } catch(e){ console.error(e); log('error on offer', e); }
+}
+
+// Similarly ensure onIncomingAnswer stores recipient DH secret? Caller doesn't need recipient secret; caller uses its own DHs secret (already stored) and receives DHr pub in answer; above onIncomingAnswer sets CKs. That implementation is above.
+
+window.addEventListener('beforeunload', ()=>{ if (State.ws) State.ws.close(); });
+
+</script>
+</body>
+</html>

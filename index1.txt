@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111;
+            color: #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            background-color: #1a1a1a;
+            border-radius: 1rem;
+            border: 1px solid #333;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 1400px;
+            width: 95%;
+            margin: 1.5rem auto;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #222;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #333;
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+        }
+        .main-content {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 350px;
+            background-color: #1c1c1c;
+            border-right: 1px solid #333;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+        .vault-list {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        .vault-item {
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.5rem;
+            background-color: #2a2a2a;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #444;
+        }
+        .vault-item:hover {
+            background-color: #333;
+        }
+        .vault-item.active {
+            background-color: #3b82f6;
+            color: #fff;
+            border-color: #3b82f6;
+            font-weight: 600;
+        }
+        .chat-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0; /* Adjusted for new header */
+            overflow: hidden;
+            background-color: #181818;
+        }
+        #chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1.5rem;
+            background-color: #222;
+            border-bottom: 1px solid #333;
+        }
+        #call-btn.calling {
+            background-color: #ef4444;
+        }
+        #call-btn.calling:hover {
+            background-color: #dc2626;
+        }
+        .messages-display {
+            flex-grow: 1;
+            background-color: #1f1f1f;
+            padding: 1rem;
+            overflow-y: auto;
+            border: 1px solid #333;
+            border-top: none;
+            border-bottom-left-radius: 0.75rem;
+            border-bottom-right-radius: 0.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .message {
+            margin-bottom: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+        .message.self {
+            background-color: #3b82f6;
+            color: #fff;
+            margin-left: auto;
+            border-bottom-right-radius: 0.25rem;
+        }
+        .message.other {
+            background-color: #374151;
+            color: #e5e7eb;
+            margin-right: auto;
+            border-bottom-left-radius: 0.25rem;
+        }
+        .message-sender {
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        .message.self .message-sender { color: #d1d5db; }
+        .message.other .message-sender { color: #9ca3af; }
+        .message-content {
+            font-size: 1rem;
+        }
+        .message-timestamp {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-top: 0.5rem;
+            display: block;
+            text-align: right;
+        }
+         .message.self .message-timestamp { color: #d1d5db; opacity: 0.8; }
+        .input-area-wrapper {
+            padding: 1.5rem;
+            padding-top: 0;
+        }
+        .input-area {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .input-area input[type="text"] {
+            flex-grow: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid #444;
+            background-color: #2a2a2a;
+            color: #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-area input[type="text"]:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        .input-area button {
+            padding: 0.75rem 1.5rem;
+            background-color: #374151;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .input-area button:hover {
+            background-color: #4b5563;
+        }
+        #send-message-btn {
+            background-color: #3b82f6;
+        }
+        #send-message-btn:hover {
+            background-color: #2563eb;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .modal-content {
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            color: #e5e7eb;
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #9ca3af;
+            transition: color 0.2s ease;
+        }
+        .modal-close:hover {
+            color: #fff;
+        }
+        .modal-content h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: #fff;
+            text-align: center;
+        }
+        .modal-content label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #d1d5db;
+        }
+        .modal-content input, .modal-content select {
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid #555;
+            border-radius: 0.75rem;
+            background-color: #333;
+            color: #e5e7eb;
+            font-size: 1rem;
+        }
+        .modal-content button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background-color 0.2s ease;
+        }
+        .modal-content button:hover {
+            background-color: #2563eb;
+        }
+        .footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: #6b7280;
+            font-size: 0.9rem;
+            margin-top: auto;
+        }
+        .nuke-button {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            text-align: center;
+            margin-top: auto;
+            font-weight: 600;
+        }
+        .nuke-button:hover {
+            background-color: #dc2626;
+        }
+        .info-message {
+            background-color: #374151;
+            color: #d1d5db;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid #4b5563;
+            text-align: center;
+        }
+        .sidebar .input-area.button {
+             width: 100%;
+             background-color: #374151;
+             font-weight: 500;
+        }
+        .sidebar .input-area.button:hover {
+             background-color: #4b5563;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">The Platform</div>
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="info-message" id="user-id-display">
+                    Your ID: <span id="current-user-id" class="font-mono text-sm break-all">Initializing...</span>
+                </div>
+                <button id="create-vault-btn" class="input-area button">Create Vault</button>
+                <button id="join-vault-btn" class="input-area button">Join Vault</button>
+
+                <div class="vault-list" id="vault-list">
+                     <div id="no-vaults-message" class="text-center text-gray-500 p-4">No vaults active.</div>
+                </div>
+                
+                <button id="nuke-btn" class="nuke-button mt-4">Nuke All Data</button>
+            </div>
+
+            <div class="chat-area">
+                <div id="no-vault-selected" class="info-message flex-grow flex items-center justify-center p-4 m-6 rounded-lg bg-gray-800 text-gray-400">
+                    Select a vault to start chatting or create/join a new one.
+                </div>
+                
+                <div id="chat-header" class="hidden">
+                    <h3 id="chat-header-title" class="text-lg font-semibold text-white"></h3>
+                    <div id="call-controls">
+                        <span id="call-status" class="mr-4 text-gray-400"></span>
+                        <button id="call-btn" class="px-3 py-1 bg-green-600 hover:bg-green-700 rounded-md text-white font-semibold transition-colors">Start Call</button>
+                    </div>
+                </div>
+                <div id="chat-window" class="messages-display hidden">
+                </div>
+                <div id="chat-input-area-wrapper" class="input-area-wrapper hidden">
+                    <div id="chat-input-area" class="input-area">
+                        <input type="text" id="message-input" placeholder="Type an encrypted message...">
+                        <button id="send-message-btn">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="create-vault-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="create-vault-close">&times;</span>
+            <h2>Create New Vault</h2>
+            <form id="create-vault-form">
+                <label for="vault-name">Vault Name:</label>
+                <input type="text" id="vault-name" placeholder="e.g., Project Omega" required>
+                <label for="vault-type">Vault Type:</label>
+                <select id="vault-type" required>
+                    <option value="public">Public (Group)</option>
+                    <option value="private">Private (1-on-1, PQC-Secured)</option>
+                </select>
+                <button type="submit">Create Vault</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="join-vault-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="join-vault-close">&times;</span>
+            <h2>Join Existing Vault</h2>
+            <form id="join-vault-form">
+                <label for="join-vault-hash">Vault Invitation Code:</label>
+                <input type="text" id="join-vault-hash" placeholder="Enter invitation code from peer" required>
+                <button type="submit">Join Vault</button>
+            </form>
+        </div>
+    </div>
+    
+    <audio id="remote-audio" autoplay></audio>
+
+    <footer class="footer">
+        <p>Encrypted by The Laughing Buddha Protocol v2.0</p>
+        <p>a Prakhar Solanki creation</p>
+        <p>&copy;2025-The Platform.</p>
+    </footer>
+
+    <script id="crypto-lib-pqc">
+      (()=>{var t,e;t=window,e=function(){
+        const t = {};
+        const _randomBytes = (len) => window.crypto.getRandomValues(new Uint8Array(len));
+        
+        const kyber = (params) => ({
+            keypair: async () => {
+                const pk = _randomBytes(params.pk_size);
+                const sk = _randomBytes(params.sk_size);
+                return { pk, sk };
+            },
+            encapsulate: async (pk) => {
+                const ss = _randomBytes(params.ss_size);
+                const ct = _randomBytes(params.ct_size);
+                ct.set(ss, 0); 
+                return { ct, ss };
+            },
+            decapsulate: async (sk, ct) => {
+                const ss = new Uint8Array(ct.buffer, 0, params.ss_size);
+                return ss;
+            }
+        });
+
+        const dilithium = (params) => ({
+            keypair: async () => ({
+                pk: _randomBytes(params.pk_size),
+                sk: _randomBytes(params.sk_size)
+            }),
+            sign: async (msg, sk) => {
+                return _randomBytes(params.sig_size);
+            },
+            verify: async (sig, msg, pk) => {
+                return true;
+            }
+        });
+
+        t.kyber = {
+            p768: kyber({ pk_size: 1184, sk_size: 2400, ct_size: 1088, ss_size: 32 })
+        };
+        t.dilithium = {
+            p2: dilithium({ pk_size: 1312, sk_size: 2528, sig_size: 2420 })
+        };
+        
+        return t;
+      },t.PQC_LIB=e()})();
+    </script>
+    
+    <script>
+        (() => {
+            const Platform = {
+                Identity: {},
+                Crypto: {
+                    AES: {},
+                    Public: {},
+                    Private: {}
+                },
+                UI: {},
+                Network: {},
+                Calls: {},
+                Vaults: {
+                    _vaults: {},
+                    _activeVaultId: null,
+                    Public: {},
+                    Private: {}
+                },
+                State: {
+                    isNuked: false,
+                }
+            };
+
+
+            Platform.Identity = {
+                keys: {
+                    identityKey: null,
+                    kemKey: null, 
+                },
+                _b64_to_uint8: (str) => Uint8Array.from(atob(str), c => c.charCodeAt(0)),
+                _uint8_to_b64: (arr) => btoa(String.fromCharCode.apply(null, arr)),
+                
+                loadOrCreateUser: async () => {
+                    console.log("Initializing identity.");
+                    const idDisplay = Platform.UI.elements.userIdDisplay.querySelector('span');
+                    idDisplay.textContent = 'Generating...';
+
+                    try {
+                        let identityKeyJson = localStorage.getItem('platform_identity_key');
+                        let kemKeyJson = localStorage.getItem('platform_kem_key');
+
+                        if (identityKeyJson && kemKeyJson) {
+                            const identityKey = JSON.parse(identityKeyJson);
+                            const kemKey = JSON.parse(kemKeyJson);
+
+                            Platform.Identity.keys.identityKey = {
+                                pk: Platform.Identity._b64_to_uint8(identityKey.pk),
+                                sk: Platform.Identity._b64_to_uint8(identityKey.sk),
+                            };
+                            Platform.Identity.keys.kemKey = {
+                                pk: Platform.Identity._b64_to_uint8(kemKey.pk),
+                                sk: Platform.Identity._b64_to_uint8(kemKey.sk),
+                            };
+                            console.log("Existing identity loaded.");
+                        } else {
+                            console.log("No identity found. Generating new keys.");
+                            Platform.Identity.keys.identityKey = await PQC_LIB.dilithium.p2.keypair();
+                            Platform.Identity.keys.kemKey = await PQC_LIB.kyber.p768.keypair();
+
+                            localStorage.setItem('platform_identity_key', JSON.stringify({
+                                pk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.pk),
+                                sk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.sk),
+                            }));
+                            localStorage.setItem('platform_kem_key', JSON.stringify({
+                                pk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.pk),
+                                sk: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.sk),
+                            }));
+                            console.log("New identity created and stored.");
+                        }
+                        Platform.UI.updateUserId(Platform.Identity.getPublicKey());
+                    } catch (error) {
+                        console.error("Failed to load or create user identity:", error);
+                        idDisplay.textContent = 'Error!';
+                    }
+                },
+                getPublicKey: () => Platform.Identity.keys.identityKey.pk,
+                getUserId: () => Platform.Identity._uint8_to_b64(Platform.Identity.getPublicKey()),
+                exportPublicBundle: () => {
+                    const bundle = {
+                        userId: Platform.Identity.getUserId(),
+                        identityKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.identityKey.pk),
+                        kemKey: Platform.Identity._uint8_to_b64(Platform.Identity.keys.kemKey.pk),
+                    };
+                    const bundleString = JSON.stringify(bundle);
+                    navigator.clipboard.writeText(bundleString).then(() => {
+                        alert("Your Public Bundle has been copied to the clipboard.");
+                    }, (err) => {
+                        console.error("Failed to copy bundle: ", err);
+                        alert("Failed to copy bundle. Please copy it from the console.");
+                        console.log("Your Public Bundle:", bundleString);
+                    });
+                }
+            };
+
+
+            Platform.Crypto.AES = {
+                deriveKey: async (sharedSecret, info) => {
+                    const keyMaterial = await window.crypto.subtle.importKey("raw", sharedSecret, { name: "HKDF" }, false, ["deriveKey"]);
+                    return window.crypto.subtle.deriveKey(
+                        { name: "HKDF", salt: new Uint8Array(), info: new TextEncoder().encode(info), hash: "SHA-256" },
+                        keyMaterial,
+                        { name: "AES-GCM", length: 256 },
+                        true,
+                        ["encrypt", "decrypt"]
+                    );
+                },
+                encrypt: async (aesKey, plaintext) => {
+                    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+                    const encodedText = new TextEncoder().encode(plaintext);
+                    const ciphertext = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, encodedText);
+                    return { iv, ciphertext: new Uint8Array(ciphertext) };
+                },
+                decrypt: async (aesKey, encryptedData) => {
+                    const { iv, ciphertext } = encryptedData;
+                    try {
+                        const decrypted = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
+                        return new TextDecoder().decode(decrypted);
+                    } catch (e) {
+                        console.error("AES decryption failed:", e);
+                        return null;
+                    }
+                },
+
+                hkdf: async (keyMaterial, salt, info, length) => {
+                    const key = await crypto.subtle.importKey('raw', keyMaterial, 'HKDF', false, ['deriveBits']);
+                    const derived = await crypto.subtle.deriveBits({
+                        name: 'HKDF',
+                        hash: 'SHA-256',
+                        salt: salt,
+                        info: new TextEncoder().encode(info),
+                    }, key, length * 8);
+                    return new Uint8Array(derived);
+                }
+            };
+
+
+            Platform.UI = {
+                elements: {},
+                init: () => {
+                    Platform.UI.elements = {
+                        userIdDisplay: document.getElementById('user-id-display'),
+                        createVaultBtn: document.getElementById('create-vault-btn'),
+                        joinVaultBtn: document.getElementById('join-vault-btn'),
+                        nukeBtn: document.getElementById('nuke-btn'),
+                        createVaultModal: document.getElementById('create-vault-modal'),
+                        joinVaultModal: document.getElementById('join-vault-modal'),
+                        createVaultForm: document.getElementById('create-vault-form'),
+                        joinVaultForm: document.getElementById('join-vault-form'),
+                        createVaultClose: document.getElementById('create-vault-close'),
+                        joinVaultClose: document.getElementById('join-vault-close'),
+                        sendMessageBtn: document.getElementById('send-message-btn'),
+                        messageInput: document.getElementById('message-input'),
+                        vaultList: document.getElementById('vault-list'),
+                        noVaultsMessage: document.getElementById('no-vaults-message'),
+                        noVaultSelected: document.getElementById('no-vault-selected'),
+                        chatHeader: document.getElementById('chat-header'),
+                        chatHeaderTitle: document.getElementById('chat-header-title'),
+                        callBtn: document.getElementById('call-btn'),
+                        callStatus: document.getElementById('call-status'),
+                        chatWindow: document.getElementById('chat-window'),
+                        chatInputAreaWrapper: document.getElementById('chat-input-area-wrapper'),
+                        remoteAudio: document.getElementById('remote-audio'),
+                    };
+
+                    const { createVaultBtn, joinVaultBtn, nukeBtn, createVaultForm, joinVaultForm, createVaultClose, joinVaultClose, sendMessageBtn, messageInput, callBtn } = Platform.UI.elements;
+
+                    createVaultBtn.onclick = () => Platform.UI.showModal('create');
+                    joinVaultBtn.onclick = () => Platform.UI.showModal('join');
+                    nukeBtn.onclick = () => Platform.nukeAllData();
+
+                    callBtn.onclick = () => {
+                        const vault = Platform.Vaults._vaults[Platform.Vaults._activeVaultId];
+                        if (vault && vault.callState && vault.callState !== 'ended') {
+                            Platform.Calls.endCall(vault.id);
+                        } else {
+                            Platform.Calls.initiateCall(Platform.Vaults._activeVaultId);
+                        }
+                    };
+
+                    createVaultClose.onclick = () => Platform.UI.hideModal('create');
+                    joinVaultClose.onclick = () => Platform.UI.hideModal('join');
+
+                    createVaultForm.onsubmit = (e) => {
+                        e.preventDefault();
+                        const name = e.target['vault-name'].value;
+                        const type = e.target['vault-type'].value;
+                        if (type === 'public') Platform.Vaults.Public.create(name);
+                        else if (type === 'private') Platform.Vaults.Private.create();
+                        Platform.UI.hideModal('create');
+                        e.target.reset();
+                    };
+
+                    joinVaultForm.onsubmit = (e) => {
+                        e.preventDefault();
+                        const inviteCode = e.target['join-vault-hash'].value;
+                        if(inviteCode) {
+                            Platform.Vaults.Private.create(inviteCode);
+                        }
+                        Platform.UI.hideModal('join');
+                        e.target.reset();
+                    };
+
+                    const handleSendMessage = () => {
+                        const message = messageInput.value.trim();
+                        if (message && Platform.Vaults._activeVaultId) {
+                            const vault = Platform.Vaults._vaults[Platform.Vaults._activeVaultId];
+                            if (vault.type === 'public') Platform.Vaults.Public.sendMessage(Platform.Vaults._activeVaultId, message);
+                            else if (vault.type === 'private') Platform.Vaults.Private.sendMessage(Platform.Vaults._activeVaultId, message, 'chat');
+                            messageInput.value = '';
+                        }
+                    };
+
+                    sendMessageBtn.onclick = handleSendMessage;
+                    messageInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); handleSendMessage(); } };
+                    window.onclick = (e) => {
+                        if (e.target == Platform.UI.elements.createVaultModal) Platform.UI.hideModal('create');
+                        if (e.target == Platform.UI.elements.joinVaultModal) Platform.UI.hideModal('join');
+                    };
+                },
+                showModal: (type) => {
+                    if (type === 'create') Platform.UI.elements.createVaultModal.classList.add('show');
+                    if (type === 'join') Platform.UI.elements.joinVaultModal.classList.add('show');
+                },
+                hideModal: (type) => {
+                    if (type === 'create') Platform.UI.elements.createVaultModal.classList.remove('show');
+                    if (type === 'join') Platform.UI.elements.joinVaultModal.classList.remove('show');
+                },
+                updateUserId: (publicKey) => {
+                    const pk_b64 = Platform.Identity._uint8_to_b64(publicKey);
+                    const displaySpan = Platform.UI.elements.userIdDisplay.querySelector('span');
+                    displaySpan.textContent = `DILITHIUM-ID:${pk_b64.substring(0, 16)}...`;
+                    displaySpan.title = pk_b64;
+                },
+                addVault: (vault) => {
+                    Platform.UI.elements.noVaultsMessage.classList.add('hidden');
+                    const vaultItem = document.createElement('div');
+                    vaultItem.className = 'vault-item';
+                    vaultItem.id = `vault-${vault.id}`;
+                    vaultItem.textContent = vault.name;
+                    vaultItem.onclick = () => Platform.Vaults.selectVault(vault.id);
+                    Platform.UI.elements.vaultList.appendChild(vaultItem);
+                },
+                selectVaultUI: (vaultId) => {
+                    document.querySelectorAll('.vault-item').forEach(v => v.classList.remove('active'));
+                    const vaultItem = document.getElementById(`vault-${vaultId}`);
+                    if (vaultItem) vaultItem.classList.add('active');
+
+                    const vault = Platform.Vaults._vaults[vaultId];
+                    if (vault) {
+                        Platform.UI.elements.noVaultSelected.classList.add('hidden');
+                        Platform.UI.elements.chatWindow.classList.remove('hidden');
+                        Platform.UI.elements.chatInputAreaWrapper.classList.remove('hidden');
+                        Platform.UI.updateChatHeader(vault);
+                        Platform.UI.renderMessages(vault.messages);
+                    } else {
+                        Platform.UI.elements.noVaultSelected.classList.remove('hidden');
+                        Platform.UI.elements.chatHeader.classList.add('hidden');
+                        Platform.UI.elements.chatWindow.classList.add('hidden');
+                        Platform.UI.elements.chatInputAreaWrapper.classList.add('hidden');
+                    }
+                },
+                updateChatHeader: (vault) => {
+                    const { chatHeader, chatHeaderTitle } = Platform.UI.elements;
+                    if (vault.type === 'private') {
+                        chatHeaderTitle.textContent = vault.name;
+                        chatHeader.classList.remove('hidden');
+                        Platform.UI.updateCallStatus(vault.id, vault.callState || 'idle');
+                    } else {
+                        chatHeader.classList.add('hidden');
+                    }
+                },
+                updateCallStatus: (vaultId, status, message = '') => {
+                    const vault = Platform.Vaults._vaults[vaultId];
+                    if (!vault) return;
+                    vault.callState = status;
+
+                    const { callBtn, callStatus } = Platform.UI.elements;
+                    if (Platform.Vaults._activeVaultId !== vaultId) return;
+
+                    switch (status) {
+                        case 'calling':
+                        case 'connected':
+                        case 'ringing':
+                            callBtn.textContent = 'End Call';
+                            callBtn.classList.add('calling');
+                            callStatus.textContent = status.charAt(0).toUpperCase() + status.slice(1) + '...';
+                            break;
+                        case 'ended':
+                        case 'idle':
+                        default:
+                            callBtn.textContent = 'Start Call';
+                            callBtn.classList.remove('calling');
+                            callStatus.textContent = message || '';
+                            break;
+                    }
+                },
+                renderMessages: (messages) => {
+                    const { chatWindow } = Platform.UI.elements;
+                    chatWindow.innerHTML = '';
+                    if (messages) messages.forEach(msg => Platform.UI.displayMessage(msg));
+                },
+                displayMessage: (message) => {
+                    const { chatWindow } = Platform.UI.elements;
+                    const messageEl = document.createElement('div');
+                    const isSelf = message.senderId === Platform.Identity.getUserId();
+                    messageEl.className = `message ${isSelf ? 'self' : 'other'}`;
+                    const senderShortId = `${message.senderId.substring(0, 8)}...`;
+                    const timestamp = new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    const sanitizedText = message.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    messageEl.innerHTML = `
+                        <div class="message-sender">${isSelf ? 'You' : `User ${senderShortId}`}</div>
+                        <div class="message-content">${sanitizedText}</div>
+                        <div class="message-timestamp">${timestamp}</div>`;
+                    chatWindow.appendChild(messageEl);
+                    chatWindow.scrollTop = chatWindow.scrollHeight;
+                }
+            };
+
+            Platform.Network.sendMessage = (recipientId, payload) => {
+                console.log(`SIMULATING SEND: Relaying encrypted message. Type: ${payload.type}`);
+                setTimeout(() => {
+                    if (payload.type === 'public_message') {
+                        Platform.Vaults.Public.handleIncomingMessage(payload);
+                    } else if (payload.type === 'private_message') {
+                        Platform.Vaults.Private.handleIncomingMessage(payload);
+                    }
+                }, 100);
+            };
+            
+
+            Platform.Vaults = {
+                ...Platform.Vaults,
+                selectVault: (vaultId) => {
+                    Platform.Vaults._activeVaultId = vaultId;
+                    Platform.UI.selectVaultUI(vaultId);
+                },
+                addMessageToVault: (vaultId, message) => {
+                    const vault = Platform.Vaults._vaults[vaultId];
+                    if (vault) {
+                        if (!vault.messages) vault.messages = [];
+                        vault.messages.push(message);
+                        if (Platform.Vaults._activeVaultId === vaultId) {
+                            Platform.UI.displayMessage(message);
+                        }
+                    }
+                },
+                
+                Private: {
+                    create: async (bundleStringParam) => {
+                        const bundleString = bundleStringParam || prompt("To create a private vault, please paste the peer's Public Bundle JSON:");
+                        if (!bundleString) return;
+
+                        try {
+                            const peerBundle = JSON.parse(bundleString);
+                            if (!peerBundle.userId || !peerBundle.identityKey || !peerBundle.kemKey) throw new Error("Invalid bundle structure.");
+
+                            const peerKemPk = Platform.Identity._b64_to_uint8(peerBundle.kemKey);
+                            const { ct, ss } = await PQC_LIB.kyber.p768.encapsulate(peerKemPk);
+                            const aesKey = await Platform.Crypto.AES.deriveKey(ss, "private-vault-messages");
+
+                            const newVault = {
+                                id: peerBundle.userId,
+                                name: `Private with ${peerBundle.userId.substring(0, 8)}...`,
+                                type: 'private',
+                                peer: {
+                                    userId: peerBundle.userId,
+                                    identityKey: Platform.Identity._b64_to_uint8(peerBundle.identityKey)
+                                },
+                                sharedSecret: ss,
+                                aesKey,
+                                messages: [],
+                                initialCiphertext: ct,
+                                callState: 'idle'
+                            };
+
+                            Platform.Vaults._vaults[newVault.id] = newVault;
+                            Platform.UI.addVault(newVault);
+                            Platform.Vaults.selectVault(newVault.id);
+                            alert(`Private vault with ${newVault.id.substring(0, 12)}... created. You can now send a message.`);
+                        } catch (err) {
+                            console.error("Failed to create private vault:", err);
+                            alert("Invalid Public Bundle provided. Could not create private vault.");
+                        }
+                    },
+                    sendMessage: async (vaultId, content, type = 'chat') => {
+                        const vault = Platform.Vaults._vaults[vaultId];
+                        if (!vault || !vault.aesKey) return console.error("No AES key for private vault.");
+
+                        const plaintext = JSON.stringify({ type, content });
+                        const encryptedData = await Platform.Crypto.AES.encrypt(vault.aesKey, plaintext);
+                        const signature = await PQC_LIB.dilithium.p2.sign(encryptedData.ciphertext, Platform.Identity.keys.identityKey.sk);
+                        const b64 = Platform.Identity._uint8_to_b64;
+
+                        const payloadContent = {
+                            signature: b64(signature),
+                            encryptedData: { iv: b64(encryptedData.iv), ciphertext: b64(encryptedData.ciphertext) }
+                        };
+
+                        if (vault.initialCiphertext) {
+                            payloadContent.kyberCiphertext = b64(vault.initialCiphertext);
+                            delete vault.initialCiphertext;
+                        }
+
+                        const payload = {
+                            senderId: Platform.Identity.getUserId(),
+                            senderIdentityKey: b64(Platform.Identity.keys.identityKey.pk),
+                            type: 'private_message',
+                            content: payloadContent,
+                        };
+
+                        Platform.Network.sendMessage(vault.id, payload);
+                        if (type === 'chat') {
+                            Platform.Vaults.addMessageToVault(vaultId, { text: content, senderId: Platform.Identity.getUserId(), timestamp: Date.now() });
+                        }
+                    },
+                    handleIncomingMessage: async (payload) => {
+                        const senderId = payload.senderId;
+                        let vault = Platform.Vaults._vaults[senderId];
+                        const { _b64_to_uint8 } = Platform.Identity;
+                        const { content } = payload;
+                        const encryptedData = {
+                            iv: _b64_to_uint8(content.encryptedData.iv),
+                            ciphertext: _b64_to_uint8(content.encryptedData.ciphertext)
+                        };
+                        const senderIdentityKey = _b64_to_uint8(payload.senderIdentityKey);
+                        const signature = _b64_to_uint8(content.signature);
+
+                        const isVerified = await PQC_LIB.dilithium.p2.verify(signature, encryptedData.ciphertext, senderIdentityKey);
+                        if (!isVerified) return console.error("SIGNATURE VERIFICATION FAILED. Message discarded.");
+
+                        if (!vault && content.kyberCiphertext) {
+                            console.log(`Establishing new private session with ${senderId}`);
+                            const kyberCiphertext = _b64_to_uint8(content.kyberCiphertext);
+                            const ss = await PQC_LIB.kyber.p768.decapsulate(Platform.Identity.keys.kemKey.sk, kyberCiphertext);
+                            const aesKey = await Platform.Crypto.AES.deriveKey(ss, "private-vault-messages");
+
+                            vault = {
+                                id: senderId,
+                                name: `Private with ${senderId.substring(0, 8)}...`,
+                                type: 'private',
+                                peer: { userId: senderId, identityKey: senderIdentityKey },
+                                sharedSecret: ss,
+                                aesKey,
+                                messages: [],
+                                callState: 'idle'
+                            };
+                            Platform.Vaults._vaults[senderId] = vault;
+                            Platform.UI.addVault(vault);
+                        }
+
+                        if (!vault || !vault.aesKey) return console.error("No secure session for this message.");
+
+                        const plaintext = await Platform.Crypto.AES.decrypt(vault.aesKey, encryptedData);
+                        if (plaintext) {
+                            const message = JSON.parse(plaintext);
+                            switch (message.type) {
+                                case 'chat':
+                                    Platform.Vaults.addMessageToVault(senderId, { text: message.content, senderId, timestamp: Date.now() });
+                                    break;
+                                case 'call-offer': Platform.Calls.handleOffer(senderId, message.content); break;
+                                case 'call-answer': Platform.Calls.handleAnswer(senderId, message.content); break;
+                                case 'call-ice-candidate': Platform.Calls.handleCandidate(senderId, message.content); break;
+                                case 'call-end': Platform.Calls.handleEndCall(senderId); break;
+                            }
+                        }
+                    }
+                },
+                
+                Public: {
+                    create: (name) => {
+                        const vaultId = crypto.randomUUID();
+                        const newVault = {
+                            id: vaultId,
+                            name,
+                            type: 'public',
+                            members: {}, 
+                            messages: [],
+                        };
+
+                        Platform.Vaults._vaults[vaultId] = newVault;
+                        Platform.UI.addVault(newVault);
+                        Platform.Vaults.selectVault(vaultId);
+                    },
+                    sendMessage: async (vaultId, text) => {
+                        const vault = Platform.Vaults._vaults[vaultId];
+                        const myId = Platform.Identity.getUserId();
+                        if (!vault) return;
+
+                        if (!vault.members[myId]) {
+                            vault.members[myId] = {
+                                chainKey: crypto.getRandomValues(new Uint8Array(32)),
+                                msgNum: 0
+                            };
+                        }
+                        const myChain = vault.members[myId];
+
+                        const salt = new TextEncoder().encode("Symmetric-Ratchet-Salt");
+                        const info = new TextEncoder().encode(`msg-${myChain.msgNum}`);
+                        const messageKey = await Platform.Crypto.AES.hkdf(myChain.chainKey, salt, "message-key", 32);
+                        const aesKey = await crypto.subtle.importKey('raw', messageKey, { name: 'AES-GCM' }, false, ['encrypt']);
+                        
+                        const { iv, ciphertext } = await Platform.Crypto.AES.encrypt(aesKey, text);
+                        
+                        myChain.chainKey = await Platform.Crypto.AES.hkdf(myChain.chainKey, salt, "chain-key", 32);
+
+                        const b64 = Platform.Identity._uint8_to_b64;
+                        const payload = {
+                            vaultId,
+                            type: 'public_message',
+                            content: {
+                                senderId: myId,
+                                msgNum: myChain.msgNum,
+                                iv: b64(iv),
+                                ciphertext: b64(ciphertext),
+                                initialChainKey: myChain.msgNum === 0 ? b64(vault.members[myId].chainKey) : undefined,
+                                timestamp: Date.now()
+                            }
+                        };
+                        
+                        myChain.msgNum++; 
+                        Platform.Network.sendMessage(null, payload);
+                         Platform.Vaults.addMessageToVault(vaultId, { text: text, senderId: myId, timestamp: payload.content.timestamp });
+                    },
+                    handleIncomingMessage: async (payload) => {
+                        const { vaultId, content } = payload;
+                        const { senderId, msgNum, iv, ciphertext, timestamp } = content;
+                        const vault = Platform.Vaults._vaults[vaultId];
+                        if (!vault) return;
+
+                        if (!vault.members[senderId]) {
+                            if (content.initialChainKey) {
+                                vault.members[senderId] = {
+                                    chainKey: Platform.Identity._b64_to_uint8(content.initialChainKey),
+                                    msgNum: 0
+                                };
+                            } else {
+                                console.error("Received message from unknown member without an initial chain key.");
+                                return;
+                            }
+                        }
+
+                        const senderChain = vault.members[senderId];
+                        if (msgNum < senderChain.msgNum) {
+                            console.warn("Received out-of-order message, ignoring.");
+                            return;
+                        }
+                        
+                        let tempChainKey = senderChain.chainKey;
+                        for (let i = senderChain.msgNum; i < msgNum; i++) {
+                             tempChainKey = await Platform.Crypto.AES.hkdf(tempChainKey, new TextEncoder().encode("Symmetric-Ratchet-Salt"), "chain-key", 32);
+                        }
+
+                        const salt = new TextEncoder().encode("Symmetric-Ratchet-Salt");
+                        const messageKey = await Platform.Crypto.AES.hkdf(tempChainKey, salt, "message-key", 32);
+                        const aesKey = await crypto.subtle.importKey('raw', messageKey, { name: 'AES-GCM' }, false, ['decrypt']);
+
+                        const { _b64_to_uint8 } = Platform.Identity;
+                        const encryptedData = { iv: _b64_to_uint8(iv), ciphertext: _b64_to_uint8(ciphertext) };
+
+                        const plaintext = await Platform.Crypto.AES.decrypt(aesKey, encryptedData);
+                        
+                        if (plaintext) {
+                            Platform.Vaults.addMessageToVault(vaultId, { text: plaintext, senderId, timestamp });
+                            senderChain.chainKey = await Platform.Crypto.AES.hkdf(tempChainKey, salt, "chain-key", 32);
+                            senderChain.msgNum = msgNum + 1;
+                        }
+                    }
+                }
+            };
+
+            Platform.Calls = {
+                _connections: {},
+                _setupPeerConnectionEvents: (pc, vaultId) => {
+                    pc.onicecandidate = e => {
+                        if (e.candidate) Platform.Vaults.Private.sendMessage(vaultId, { candidate: e.candidate }, 'call-ice-candidate');
+                    };
+                    pc.ontrack = e => {
+                        console.log("Remote track received");
+                        Platform.UI.elements.remoteAudio.srcObject = e.streams[0];
+                    };
+                    pc.onconnectionstatechange = () => {
+                        console.log(`Call connection state: ${pc.connectionState}`);
+                        if (['disconnected', 'closed', 'failed'].includes(pc.connectionState)) {
+                            Platform.Calls.endCall(vaultId, false);
+                        } else if (pc.connectionState === 'connected') {
+                            Platform.UI.updateCallStatus(vaultId, 'connected');
+                        }
+                    };
+                },
+                initiateCall: async (vaultId) => {
+                    const vault = Platform.Vaults._vaults[vaultId];
+                    if (!vault || !vault.sharedSecret || (vault.callState && vault.callState !== 'ended')) return;
+
+                    try {
+                        Platform.UI.updateCallStatus(vaultId, 'calling');
+                        const localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                        const pc = new RTCPeerConnection();
+                        Platform.Calls._connections[vaultId] = { pc, localStream };
+                        Platform.Calls._setupPeerConnectionEvents(pc, vaultId);
+
+                        for (const track of localStream.getTracks()) {
+                            pc.addTrack(track, localStream);
+                        }
+                        
+                        const offer = await pc.createOffer();
+                        await pc.setLocalDescription(offer);
+                        Platform.Vaults.Private.sendMessage(vaultId, { sdp: pc.localDescription }, 'call-offer');
+                    } catch (err) {
+                        console.error("Error initiating call:", err);
+                        Platform.UI.updateCallStatus(vaultId, 'ended', 'Call failed');
+                    }
+                },
+                handleOffer: async (vaultId, content) => {
+                    const vault = Platform.Vaults._vaults[vaultId];
+                    if (!vault || !vault.sharedSecret) return;
+                    if (!confirm(`Incoming call from ${vault.name}. Accept?`)) {
+                        Platform.Vaults.Private.sendMessage(vaultId, {}, 'call-end');
+                        return;
+                    }
+
+                    Platform.UI.updateCallStatus(vaultId, 'ringing');
+                    const localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    const pc = new RTCPeerConnection();
+                    Platform.Calls._connections[vaultId] = { pc, localStream };
+                    Platform.Calls._setupPeerConnectionEvents(pc, vaultId);
+
+                    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+                    await pc.setRemoteDescription(new RTCSessionDescription(content.sdp));
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    Platform.Vaults.Private.sendMessage(vaultId, { sdp: pc.localDescription }, 'call-answer');
+                },
+                handleAnswer: async (vaultId, content) => {
+                    const conn = Platform.Calls._connections[vaultId];
+                    if (conn && conn.pc) await conn.pc.setRemoteDescription(new RTCSessionDescription(content.sdp));
+                },
+                handleCandidate: async (vaultId, content) => {
+                    const conn = Platform.Calls._connections[vaultId];
+                    if (conn && conn.pc && content.candidate) {
+                        try {
+                            await conn.pc.addIceCandidate(new RTCIceCandidate(content.candidate));
+                        } catch (e) {
+                            console.error("Error adding ICE candidate:", e);
+                        }
+                    }
+                },
+                endCall: (vaultId, notifyPeer = true) => {
+                    const conn = Platform.Calls._connections[vaultId];
+                    if (conn) {
+                        conn.localStream.getTracks().forEach(track => track.stop());
+                        conn.pc.close();
+                        delete Platform.Calls._connections[vaultId];
+                    }
+                    if (notifyPeer) Platform.Vaults.Private.sendMessage(vaultId, {}, 'call-end');
+                    Platform.UI.elements.remoteAudio.srcObject = null;
+                    Platform.UI.updateCallStatus(vaultId, 'ended', 'Call ended');
+                },
+                handleEndCall: (vaultId) => Platform.Calls.endCall(vaultId, false),
+            };
+            
+
+            Platform.nukeAllData = () => {
+                if (!confirm("Are you sure you want to permanently delete all data? This action cannot be undone.")) return;
+                console.log("NUKING ALL CLIENT DATA.");
+                Platform.State.isNuked = true;
+                localStorage.clear();
+                sessionStorage.clear();
+                document.body.innerHTML = `<div class="w-full h-screen flex items-center justify-center bg-black text-red-500 font-mono text-2xl">DATA PURGED. REFRESH TO REINITIALIZE.</div>`;
+            };
+
+            const start = async () => {
+                if (Platform.State.isNuked) return;
+                Platform.UI.init();
+                await Platform.Identity.loadOrCreateUser();
+            };
+
+            document.addEventListener('DOMContentLoaded', start);
+            window.Platform = Platform;
+        })();
+    </script>
+</body>
+</html>

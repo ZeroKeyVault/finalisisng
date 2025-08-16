@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PQC Secure Messenger</title>
+    <style>
+        /* 
+         * ====================================================================
+         * CSS STYLES
+         * ====================================================================
+         * This section contains all the styling for the application.
+         * It uses CSS variables (Custom Properties) for easy theming.
+        */
+
+        :root {
+            /* Color Palette */
+            --background-dark: #1a1a1d;
+            --sidebar-dark: #212125;
+            --chat-header-dark: #2a2a2e;
+            --chat-input-dark: #2c2c31;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent-primary: #4f46e5;
+            --accent-hover: #4338ca;
+            --sent-bubble: #4f46e5;
+            --received-bubble: #37373c;
+            --online-indicator: #34d399;
+            --border-color: #3a3a40;
+        }
+
+        /* Global Reset and Font */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body, html {
+            height: 100%;
+            background-color: var(--background-dark);
+            color: var(--text-primary);
+            overflow: hidden; /* Prevents scrollbars on the main body */
+        }
+
+        /* Main Layout Container */
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: 350px;
+            background-color: var(--sidebar-dark);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-header h3 {
+            font-size: 1.25rem;
+            margin-bottom: 15px;
+        }
+
+        .user-profile {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #current-user-id {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background-color: var(--chat-input-dark);
+            padding: 8px;
+            border-radius: 6px;
+            word-wrap: break-word; /* Allows long ID to wrap */
+            min-height: 34px;
+        }
+
+        #generate-id-btn {
+            background-color: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        #generate-id-btn:hover {
+            background-color: var(--accent-hover);
+        }
+        #generate-id-btn:disabled {
+            background-color: #37373c;
+            cursor: not-allowed;
+        }
+
+        .sidebar-menu {
+            padding: 10px 20px;
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-menu button {
+            flex: 1;
+            background-color: var(--received-bubble);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.2s;
+        }
+
+        .sidebar-menu button:hover {
+            background-color: var(--chat-input-dark);
+        }
+
+        .sidebar-chats {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        /* Individual Chat/Vault Item in Sidebar */
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chat-item:last-child {
+            border-bottom: none;
+        }
+
+        .chat-item.active, .chat-item:hover {
+            background-color: var(--chat-input-dark);
+        }
+
+        .chat-item .info {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .chat-item h4 {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .chat-item .vault-type {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            background-color: var(--accent-primary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+        
+        .chat-item.private .vault-type {
+            background-color: var(--online-indicator);
+        }
+
+        /* Main Chat Area Styles */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--background-dark);
+        }
+
+        .chat-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--chat-header-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 85px;
+        }
+
+        .chat-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        /* Call Control Buttons */
+        #call-controls button {
+             background-color: var(--online-indicator);
+             color: white;
+             border: none;
+             padding: 10px 15px;
+             border-radius: 6px;
+             cursor: pointer;
+             font-weight: 500;
+             transition: background-color 0.2s;
+             margin-left: 10px;
+        }
+
+        #call-controls button.hangup {
+            background-color: #ef4444; /* Red for hangup */
+        }
+        #call-controls button:hover {
+            opacity: 0.8;
+        }
+        #call-controls button:disabled {
+             background-color: #37373c;
+             cursor: not-allowed;
+        }
+
+        /* Message Display Area */
+        .chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        /* WebRTC Video Call Container */
+        #call-container {
+            display: none; /* Hidden by default */
+            position: relative;
+            background-color: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            margin-bottom: 20px;
+        }
+        
+        #remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        #local-video {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            width: 25%;
+            max-width: 200px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        /* Individual Message Bubbles */
+        .message {
+            max-width: 70%;
+            padding: 12px 18px;
+            border-radius: 20px;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message .sender-id {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background-color: var(--sent-bubble);
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background-color: var(--received-bubble);
+            border-bottom-left-radius: 5px;
+        }
+
+        /* Message Input Form */
+        .chat-form {
+            display: flex;
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--chat-header-dark);
+        }
+
+        #message-input {
+            flex: 1;
+            background-color: var(--chat-input-dark);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-right: 10px;
+        }
+
+        #message-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        #chat-form button {
+            background-color: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #chat-form button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* Initial screen before user has an ID */
+        .welcome-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            flex-direction: column;
+            text-align: center;
+            gap: 10px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Main container for the application layout -->
+    <div class="container">
+        <!-- Sidebar for user identity, controls, and vault list -->
+        <div class="sidebar">
+            <!-- Header section with user profile -->
+            <div class="sidebar-header">
+                <h3>Vaults</h3>
+                <div class="user-profile">
+                    <span id="current-user-id" title="Your Public ID">Not Identified</span>
+                    <button id="generate-id-btn">Generate ID</button>
+                </div>
+            </div>
+            <!-- Menu for creating/joining vaults -->
+            <div class="sidebar-menu">
+                <button id="create-vault-btn">New Public Vault</button>
+                <button id="join-vault-btn">Join Vault</button>
+                <button id="dm-btn">Direct Message</button>
+            </div>
+            <!-- Dynamically populated list of chats/vaults -->
+            <div id="vault-list" class="sidebar-chats">
+            </div>
+        </div>
+
+        <!-- Main area for displaying chat messages and call interface -->
+        <div class="chat-area">
+            <!-- Header of the active chat, shows vault name and call controls -->
+            <div id="chat-header" class="chat-header">
+            </div>
+            <!-- Main box containing messages and video call UI -->
+            <div id="chat-box" class="chat-box">
+                 <!-- Initial welcome screen, shown before a vault is selected -->
+                 <div class="welcome-screen">
+                    <h2>Welcome to PQC Messenger</h2>
+                    <p>Generate your ID to begin.</p>
+                </div>
+            </div>
+            <!-- Form for typing and sending messages -->
+            <form id="chat-form" class="chat-form" style="display: none;">
+                <input type="text" id="message-input" placeholder="Type an encrypted message..." autocomplete="off">
+                <button type="submit">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        /*
+         * ====================================================================
+         * JAVASCRIPT APPLICATION LOGIC
+         * ====================================================================
+         * This script is a self-contained single-file application.
+         * It follows a structured approach, separating logic into distinct objects:
+         * 
+         * - pqc: A mocked Post-Quantum Cryptography library.
+         * - utils: Helper functions for common tasks like data conversion.
+         * - cryptoLogic: Handles all cryptographic operations (PQC and AES).
+         * - ui: Manages all interactions with the DOM (rendering views, etc.).
+         * - App: The main controller, holding the application state and core business logic.
+         *
+         * The application is state-driven. All UI updates are triggered by changes
+         * to the central `App.state` object.
+         * ====================================================================
+        */
+        
+        // --- MOCKED PQC LIBRARY ---
+        // This section simulates an external PQC library. In a real application,
+        // this would be replaced with an actual import of a library like
+        // pqc-kyber-and-dilithium.js. This mock produces correctly typed and
+        // sized data to allow the rest of the application to function for demonstration.
+        const pqc = {
+            kyber: { // For Key Encapsulation Mechanism (KEM)
+                KEM_PUBLIC_KEY_SIZE: 800,
+                KEM_SECRET_KEY_SIZE: 1632,
+                KEM_CIPHERTEXT_SIZE: 768,
+                SHARED_SECRET_SIZE: 32,
+                async generateKeys() { // Simulates generating a Kyber key pair.
+                    return {
+                        pk: crypto.getRandomValues(new Uint8Array(this.KEM_PUBLIC_KEY_SIZE)),
+                        sk: crypto.getRandomValues(new Uint8Array(this.KEM_SECRET_KEY_SIZE)),
+                    };
+                },
+                async encapsulate(pk) { // Simulates creating a shared secret and its ciphertext.
+                    return {
+                        ct: crypto.getRandomValues(new Uint8Array(this.KEM_CIPHERTEXT_SIZE)),
+                        ss: crypto.getRandomValues(new Uint8Array(this.SHARED_SECRET_SIZE)),
+                    };
+                },
+                async decapsulate(ct, sk) { // Simulates deriving a shared secret from a ciphertext.
+                    return crypto.getRandomValues(new Uint8Array(this.SHARED_SECRET_SIZE));
+                },
+            },
+            dilithium: { // For Digital Signatures
+                SIGN_PUBLIC_KEY_SIZE: 1312,
+                SIGN_SECRET_KEY_SIZE: 2528,
+                SIGNATURE_SIZE: 2420,
+                async generateKeys() { // Simulates generating a Dilithium key pair.
+                    return {
+                        pk: crypto.getRandomValues(new Uint8Array(this.SIGN_PUBLIC_KEY_SIZE)),
+                        sk: crypto.getRandomValues(new Uint8Array(this.SIGN_SECRET_KEY_SIZE)),
+                    };
+                },
+                async sign(message, sk) { // Simulates signing a message.
+                    return crypto.getRandomValues(new Uint8Array(this.SIGNATURE_SIZE));
+                },
+                async verify(sig, message, pk) { // Simulates signature verification.
+                    return true;
+                },
+            },
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        // A collection of helper functions used throughout the application.
+        const utils = {
+            // Converts a Uint8Array (binary data) to a Base64 string for JSON transport.
+            uint8ArrayToBase64: (bytes) => btoa(String.fromCharCode(...bytes)),
+            // Converts a Base64 string back to a Uint8Array.
+            base64ToUint8Array: (base64) => new Uint8Array(atob(base64).split('').map(c => c.charCodeAt(0))),
+            // Generates a simple, non-cryptographically secure random ID for vaults.
+            generateId: () => 'id-' + Math.random().toString(36).substr(2, 9),
+            // Displays a simple notification to the user.
+            showNotification: (message, type = 'info') => {
+                alert(`[${type.toUpperCase()}] ${message}`); // Placeholder UI
+            }
+        };
+
+        // --- CRYPTO LOGIC ---
+        // This object encapsulates all cryptographic operations, providing a clean API.
+        const cryptoLogic = {
+            // PQC Key Generation Wrappers
+            async generateKyber() { return pqc.kyber.generateKeys(); },
+            async encapsulate(pk) { return pqc.kyber.encapsulate(pk); },
+            async decapsulate(ct, sk) { return pqc.kyber.decapsulate(ct, sk); },
+            async generateDili() { return pqc.dilithium.generateKeys(); },
+            async signMessage(msg, sk) { return pqc.dilithium.sign(msg, sk); },
+            async verifyMessage(sig, msg, pk) { return pqc.dilithium.verify(sig, msg, pk); },
+
+            /**
+             * Imports a raw shared secret (from Kyber) and derives a usable AES-GCM key.
+             * @param {Uint8Array} sharedSecret - The 32-byte shared secret.
+             * @returns {Promise<CryptoKey>} A key object for encryption and decryption.
+             */
+            async getAesGcmKey(sharedSecret) {
+                return crypto.subtle.importKey("raw", sharedSecret, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+            },
+            
+            /**
+             * Encrypts a plaintext string using AES-GCM.
+             * @param {CryptoKey} aesKey - The AES key.
+             * @param {string} plaintext - The message to encrypt.
+             * @returns {Promise<{iv: Uint8Array, ciphertext: Uint8Array}>} The IV and ciphertext.
+             */
+            async encryptMessage(aesKey, plaintext) {
+                const iv = crypto.getRandomValues(new Uint8Array(12)); // GCM requires a 12-byte IV.
+                const encodedText = new TextEncoder().encode(plaintext);
+                const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, aesKey, encodedText);
+                return { iv, ciphertext: new Uint8Array(ciphertext) };
+            },
+
+            /**
+             * Decrypts an AES-GCM ciphertext.
+             * @param {CryptoKey} aesKey - The AES key.
+             * @param {{iv: Uint8Array, ciphertext: Uint8Array}} encryptedData - The data to decrypt.
+             * @returns {Promise<string>} The decrypted plaintext.
+             */
+            async decryptMessage(aesKey, { iv, ciphertext }) {
+                try {
+                    const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, aesKey, ciphertext);
+                    return new TextDecoder().decode(decrypted);
+                } catch (e) {
+                    console.error("Decryption failed:", e);
+                    return "Failed to decrypt message.";
+                }
+            }
+        };
+
+        // --- UI LOGIC ---
+        // This object handles all direct manipulation of the DOM. It reads from the
+        // main application state but does not modify it.
+        const ui = {
+            elements: { // Cache DOM elements for performance.
+                userId: document.getElementById('current-user-id'),
+                genIdBtn: document.getElementById('generate-id-btn'),
+                createVaultBtn: document.getElementById('create-vault-btn'),
+                joinVaultBtn: document.getElementById('join-vault-btn'),
+                dmBtn: document.getElementById('dm-btn'),
+                vaultList: document.getElementById('vault-list'),
+                chatHeader: document.getElementById('chat-header'),
+                chatBox: document.getElementById('chat-box'),
+                chatForm: document.getElementById('chat-form'),
+                messageInput: document.getElementById('message-input'),
+                welcomeScreen: document.querySelector('.welcome-screen')
+            },
+
+            // Re-renders the entire list of vaults from the application state.
+            renderVaultList(state) {
+                this.elements.vaultList.innerHTML = '';
+                Object.values(state.vaults).forEach(vault => {
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${vault.type} ${state.ui.activeVaultId === vault.id ? 'active' : ''}`;
+                    item.dataset.vaultId = vault.id;
+                    item.innerHTML = `
+                        <div class="info">
+                            <h4>${vault.name}</h4>
+                            <span class="vault-type">${vault.type}</span>
+                        </div>`;
+                    this.elements.vaultList.appendChild(item);
+                });
+            },
+
+            // Renders the main chat view for the currently active vault.
+            renderChatView(state) {
+                const activeVaultId = state.ui.activeVaultId;
+                // If no vault is active, show the welcome screen.
+                if (!activeVaultId || !state.vaults[activeVaultId]) {
+                    this.elements.chatHeader.innerHTML = '<h2>Select a Vault</h2>';
+                    this.elements.chatBox.innerHTML = '';
+                    this.elements.chatBox.appendChild(this.elements.welcomeScreen);
+                    this.elements.welcomeScreen.style.display = 'flex';
+                    this.elements.chatForm.style.display = 'none';
+                    return;
+                }
+
+                // A vault is active, so hide welcome screen and show chat form.
+                this.elements.welcomeScreen.style.display = 'none';
+                this.elements.chatForm.style.display = 'flex';
+                const vault = state.vaults[activeVaultId];
+                
+                // Render chat header with vault name and call controls (if private).
+                let callControlsHTML = '';
+                if (vault.type === 'private') {
+                     callControlsHTML = `
+                        <div id="call-controls">
+                            <button id="call-btn">Call</button>
+                            <button id="answer-btn" style="display:none;">Answer</button>
+                            <button id="hangup-btn" class="hangup" style="display:none;">Hang Up</button>
+                        </div>`;
+                }
+                this.elements.chatHeader.innerHTML = `<div><h2>${vault.name}</h2><p style="font-size:0.8rem; color: var(--text-secondary)">${Object.keys(vault.members).length} member(s)</p></div> ${callControlsHTML}`;
+                
+                // Render messages and call UI container.
+                this.elements.chatBox.innerHTML = '';
+                
+                const callContainer = document.createElement('div');
+                callContainer.id = 'call-container';
+                callContainer.innerHTML = `<video id="remote-video" autoplay playsinline></video><video id="local-video" autoplay playsinline muted></video>`;
+                this.elements.chatBox.appendChild(callContainer);
+                
+                // Render existing messages.
+                vault.messages.forEach(msg => {
+                    const isSent = msg.sender === state.identity.publicIdString;
+                    const bubble = this.createMessageBubble(msg, isSent);
+                    this.elements.chatBox.appendChild(bubble);
+                });
+                this.elements.chatBox.scrollTop = this.elements.chatBox.scrollHeight;
+            },
+
+            // Creates a single message bubble element.
+            createMessageBubble(message, isSent) {
+                const bubble = document.createElement('div');
+                bubble.className = `message ${isSent ? 'sent' : 'received'}`;
+                const senderIdShort = message.sender.substring(0, 15) + '...';
+                bubble.innerHTML = `<span class="sender-id">${senderIdShort}</span><p>${message.content}</p>`;
+                return bubble;
+            },
+
+            // Appends a new message to the chat box without re-rendering everything.
+            addMessage(message, isSent) {
+                const bubble = this.createMessageBubble(message, isSent);
+                this.elements.chatBox.appendChild(bubble);
+                this.elements.chatBox.scrollTop = this.elements.chatBox.scrollHeight;
+            },
+            
+            // Updates the visibility and state of call control buttons.
+            updateCallUI(callState, hasIncomingCall = false) {
+                const callContainer = document.getElementById('call-container');
+                const callBtn = document.getElementById('call-btn');
+                const answerBtn = document.getElementById('answer-btn');
+                const hangupBtn = document.getElementById('hangup-btn');
+
+                if (!callBtn) return; // Not in a private vault, controls don't exist.
+
+                callContainer.style.display = (callState === 'active') ? 'block' : 'none';
+                callBtn.style.display = (callState === 'idle' && !hasIncomingCall) ? 'inline-block' : 'none';
+                answerBtn.style.display = (hasIncomingCall) ? 'inline-block' : 'none';
+                hangupBtn.style.display = (callState === 'active' || callState === 'calling' || hasIncomingCall) ? 'inline-block' : 'none';
+                callBtn.disabled = (callState !== 'idle');
+            },
+        };
+
+        // --- MAIN APPLICATION LOGIC ---
+        // This is the core controller of the application.
+        const App = {
+            // The central state object. The single source of truth for the entire application.
+            state: {
+                identity: { // Holds the user's cryptographic identity.
+                    kyber_sk: null,      // Private key for Kyber (for decrypting shared secrets).
+                    dilithium_sk: null,  // Private key for Dilithium (for signing messages).
+                    publicId: null,      // The public parts of the keys (Kyber pk, Dilithium pk) as an object.
+                    publicIdString: null,// The public ID object serialized into a JSON string for easy sharing.
+                },
+                vaults: {}, // A dictionary of all chat vaults the user is part of, indexed by vaultId.
+                ui: { // State related to the user interface.
+                    activeVaultId: null, // The ID of the currently selected vault.
+                },
+                p2p: { // State related to peer-to-peer WebRTC connections.
+                    signalingSocket: null, // The WebSocket connection to the signaling server.
+                    peerConnection: null,  // The RTCPeerConnection object for a call.
+                    localStream: null,     // The user's local audio/video stream.
+                    remoteStream: null,    // The remote peer's audio/video stream.
+                    callState: 'idle',     // Current state of the call: 'idle', 'calling', 'receiving', 'active'.
+                    incomingCallFrom: null,// The public ID string of the user sending an incoming call.
+                }
+            },
+            
+            // Initializes the application.
+            init() {
+                this.bindEvents();
+                // Disable controls until user has generated an ID.
+                ui.elements.createVaultBtn.disabled = true;
+                ui.elements.joinVaultBtn.disabled = true;
+                ui.elements.dmBtn.disabled = true;
+            },
+
+            // Sets up all initial event listeners.
+            bindEvents() {
+                ui.elements.genIdBtn.addEventListener('click', () => this.generateIdentity());
+                ui.elements.createVaultBtn.addEventListener('click', () => this.createPublicVault());
+                ui.elements.joinVaultBtn.addEventListener('click', () => this.joinPublicVault());
+                ui.elements.dmBtn.addEventListener('click', () => this.createPrivateVault());
+                ui.elements.vaultList.addEventListener('click', (e) => this.selectVault(e));
+                ui.elements.chatForm.addEventListener('submit', (e) => this.sendMessage(e));
+                
+                // Use event delegation for dynamically added call controls in the chat header.
+                ui.elements.chatHeader.addEventListener('click', (e) => {
+                    if (e.target.id === 'call-btn') this.startCall();
+                    if (e.target.id === 'answer-btn') this.answerCall();
+                    if (e.target.id === 'hangup-btn') this.hangUp();
+                });
+            },
+
+            // Generates the user's PQC identity.
+            async generateIdentity() {
+                ui.elements.genIdBtn.disabled = true;
+                ui.elements.genIdBtn.textContent = 'Generating...';
+
+                // Generate both Kyber (for encryption) and Dilithium (for signing) key pairs.
+                const kyberKeys = await cryptoLogic.generateKyber();
+                const dilithiumKeys = await cryptoLogic.generateDili();
+                
+                // Store private keys securely in the application state.
+                this.state.identity.kyber_sk = kyberKeys.sk;
+                this.state.identity.dilithium_sk = dilithiumKeys.sk;
+                
+                // Create the public ID object, converting binary public keys to Base64 strings.
+                this.state.identity.publicId = {
+                    kyber_pk: utils.uint8ArrayToBase64(kyberKeys.pk),
+                    dilithium_pk: utils.uint8ArrayToBase64(dilithiumKeys.pk),
+                };
+                // Store a stringified version for easy copying and sharing.
+                this.state.identity.publicIdString = JSON.stringify(this.state.identity.publicId);
+                
+                // Update the UI to display the new ID.
+                ui.elements.userId.textContent = this.state.identity.publicIdString;
+                ui.elements.userId.title = this.state.identity.publicIdString;
+                ui.elements.genIdBtn.textContent = 'ID Generated';
+                
+                // Enable vault controls now that the user has an identity.
+                ui.elements.createVaultBtn.disabled = false;
+                ui.elements.joinVaultBtn.disabled = false;
+                ui.elements.dmBtn.disabled = false;
+                
+                ui.elements.welcomeScreen.innerHTML = '<h2>Ready</h2><p>Create or join a vault to start messaging.</p>';
+                // Establish connection to the signaling server.
+                this.initSignaling();
+            },
+            
+            // Creates a new "public" vault where any member can invite others.
+            async createPublicVault() {
+                const name = prompt("Enter a name for the new public vault:");
+                if (!name) return;
+                
+                const vaultId = utils.generateId();
+                // For a public vault, the "shared secret" is established by the creator
+                // encrypting a new secret to their own public key.
+                const { ss: shared_secret } = await cryptoLogic.encapsulate(utils.base64ToUint8Array(this.state.identity.publicId.kyber_pk));
+
+                this.state.vaults[vaultId] = {
+                    id: vaultId,
+                    name: name,
+                    type: 'public',
+                    members: { [this.state.identity.publicIdString]: this.state.identity.publicId },
+                    shared_secret,
+                    aesKey: await cryptoLogic.getAesGcmKey(shared_secret), // Derive AES key
+                    messages: [],
+                };
+                
+                ui.renderVaultList(this.state);
+                this.setActiveVault(vaultId);
+            },
+            
+            // Joins an existing public vault using an invite code.
+            async joinPublicVault() {
+                const inviteCode = prompt("Enter invite code from a vault member:");
+                if (!inviteCode) return;
+                try {
+                    // The invite code contains the vault info and the shared secret encrypted with the inviter's key.
+                    const { vaultId, vaultName, encryptedSecret } = JSON.parse(atob(inviteCode));
+                    // We use our Kyber private key to decapsulate (decrypt) the shared secret.
+                    const shared_secret = await cryptoLogic.decapsulate(utils.base64ToUint8Array(encryptedSecret), this.state.identity.kyber_sk);
+                    
+                    this.state.vaults[vaultId] = {
+                        id: vaultId,
+                        name: vaultName,
+                        type: 'public',
+                        members: {}, // In a real app, this would be synced via the server.
+                        shared_secret,
+                        aesKey: await cryptoLogic.getAesGcmKey(shared_secret),
+                        messages: [],
+                    };
+                    
+                    this.sendSignalingMessage({ type: 'join-announce', vaultId, userPublicId: this.state.identity.publicIdString });
+
+                    ui.renderVaultList(this.state);
+                    this.setActiveVault(vaultId);
+                    utils.showNotification(`Successfully joined "${vaultName}"!`);
+                } catch(e) {
+                    utils.showNotification("Invalid invite code.", 'error');
+                    console.error("Failed to join vault:", e);
+                }
+            },
+            
+            // Creates a new "private" vault for a direct message with one other user.
+            async createPrivateVault() {
+                const peerIdString = prompt("Enter the Public ID of the user you want to message:");
+                if (!peerIdString) return;
+                try {
+                    const peerId = JSON.parse(peerIdString);
+                    if (!peerId.kyber_pk || !peerId.dilithium_pk) throw new Error("Invalid public ID format");
+
+                    const vaultId = utils.generateId();
+                    // Encapsulate (encrypt) a new shared secret using the *recipient's* Kyber public key.
+                    // Only the recipient will be able to decrypt this secret.
+                    const { ss: shared_secret } = await cryptoLogic.encapsulate(utils.base64ToUint8Array(peerId.kyber_pk));
+
+                    this.state.vaults[vaultId] = {
+                        id: vaultId,
+                        name: `DM with ${peerIdString.substring(0, 25)}...`,
+                        type: 'private',
+                        members: {
+                            [this.state.identity.publicIdString]: this.state.identity.publicId,
+                            [peerIdString]: peerId
+                        },
+                        shared_secret,
+                        aesKey: await cryptoLogic.getAesGcmKey(shared_secret),
+                        messages: [],
+                    };
+                    
+                    // To invite the peer, we must send them the shared secret.
+                    // We encrypt the same secret again, but this time to *our own* public key.
+                    // This creates a ciphertext that we can send to the peer, which they will then decapsulate.
+                    const { ct } = await cryptoLogic.encapsulate(utils.base64ToUint8Array(this.state.identity.publicId.kyber_pk));
+
+                    this.sendSignalingMessage({
+                        type: 'private-invite',
+                        to: peerIdString,
+                        from: this.state.identity.publicIdString,
+                        payload: {
+                            vaultId,
+                            vaultName: `DM with ${this.state.identity.publicIdString.substring(0, 25)}...`,
+                            encryptedSecret: utils.uint8ArrayToBase64(ct)
+                        }
+                    });
+
+                    ui.renderVaultList(this.state);
+                    this.setActiveVault(vaultId);
+                } catch(e) {
+                    utils.showNotification("Invalid Public ID.", 'error');
+                    console.error("DM creation failed:", e);
+                }
+            },
+
+            // Handles clicks on the vault list to switch the active chat.
+            selectVault(e) {
+                const vaultItem = e.target.closest('.chat-item');
+                if (vaultItem) {
+                    const vaultId = vaultItem.dataset.vaultId;
+                    this.setActiveVault(vaultId);
+                }
+            },
+            
+            // Sets the active vault and triggers a re-render of the UI.
+            setActiveVault(vaultId) {
+                this.state.ui.activeVaultId = vaultId;
+                ui.renderVaultList(this.state);
+                ui.renderChatView(this.state);
+                // Also update the call UI state based on the new active vault.
+                const isIncomingCallForThisVault = this.state.p2p.incomingCallFrom && this.getPeerId() === this.state.p2p.incomingCallFrom;
+                ui.updateCallUI(this.state.p2p.callState, isIncomingCallForThisVault);
+            },
+
+            // Handles the submission of the message form.
+            async sendMessage(e) {
+                e.preventDefault();
+                const content = ui.elements.messageInput.value.trim();
+                if (!content) return;
+
+                const vault = this.state.vaults[this.state.ui.activeVaultId];
+                if (!vault) return;
+
+                // 1. ENCRYPT: Encrypt the message with the vault's shared AES key.
+                const { iv, ciphertext } = await cryptoLogic.encryptMessage(vault.aesKey, content);
+                // 2. SIGN: Sign the *ciphertext* with our Dilithium private key to ensure authenticity.
+                const signature = await cryptoLogic.signMessage(ciphertext, this.state.identity.dilithium_sk);
+
+                const messagePayload = {
+                    type: 'message',
+                    vaultId: vault.id,
+                    sender: this.state.identity.publicIdString,
+                    payload: { // Convert all binary data to Base64 for safe JSON transport.
+                        iv: utils.uint8ArrayToBase64(iv),
+                        ciphertext: utils.uint8ArrayToBase64(ciphertext),
+                        signature: utils.uint8ArrayToBase64(signature),
+                    }
+                };
+                
+                this.sendSignalingMessage(messagePayload);
+                ui.elements.messageInput.value = '';
+                
+                // Add message to UI immediately for a responsive feel (local echo).
+                const localMessage = { sender: this.state.identity.publicIdString, content: content };
+                vault.messages.push(localMessage);
+                ui.addMessage(localMessage, true);
+            },
+            
+            // --- Signaling and WebRTC ---
+
+            // Establishes a WebSocket connection to the signaling server.
+            initSignaling() {
+                // NOTE: This URL points to a public Glitch server for demonstration.
+                // For production, this should be a private, secure WebSocket server.
+                const wsUrl = 'wss://pqc-webrtc-signaling.glitch.me'; 
+                this.state.p2p.signalingSocket = new WebSocket(wsUrl);
+
+                this.state.p2p.signalingSocket.onopen = () => {
+                    console.log('Signaling server connected.');
+                    // "Log in" to the signaling server by sending our public ID.
+                    this.sendSignalingMessage({ type: 'login', userId: this.state.identity.publicIdString });
+                };
+
+                // Main message handler for all data from the signaling server.
+                this.state.p2p.signalingSocket.onmessage = (event) => {
+                    const msg = JSON.parse(event.data);
+                    this.handleSignalingMessage(msg);
+                };
+                
+                this.state.p2p.signalingSocket.onclose = () => {
+                    console.log('Signaling server disconnected.');
+                     utils.showNotification('Connection to signaling server lost.', 'warning');
+                };
+            },
+            
+            // Helper to send a JSON message to the signaling server.
+            sendSignalingMessage(msg) {
+                if (this.state.p2p.signalingSocket && this.state.p2p.signalingSocket.readyState === WebSocket.OPEN) {
+                    this.state.p2p.signalingSocket.send(JSON.stringify(msg));
+                }
+            },
+            
+            // Processes incoming messages from the signaling server.
+            async handleSignalingMessage(msg) {
+                switch(msg.type) {
+                    case 'message':
+                        const vault = this.state.vaults[msg.vaultId];
+                        if (vault) {
+                             const { iv, ciphertext, signature } = msg.payload;
+                             const senderId = JSON.parse(msg.sender);
+                             
+                             // 1. VERIFY: Check the signature against the ciphertext and sender's public key.
+                             const verified = await cryptoLogic.verifyMessage(utils.base64ToUint8Array(signature), utils.base64ToUint8Array(ciphertext), utils.base64ToUint8Array(senderId.dilithium_pk));
+                             
+                             if (verified) {
+                                 // 2. DECRYPT: If verified, decrypt the message with the shared AES key.
+                                 const content = await cryptoLogic.decryptMessage(vault.aesKey, { iv: utils.base64ToUint8Array(iv), ciphertext: utils.base64ToUint8Array(ciphertext) });
+                                 const receivedMessage = { sender: msg.sender, content };
+                                 vault.messages.push(receivedMessage);
+                                 // If the vault is currently active, display the message.
+                                 if (this.state.ui.activeVaultId === msg.vaultId) {
+                                     ui.addMessage(receivedMessage, false);
+                                 }
+                             } else {
+                                console.warn('Signature verification failed for message.');
+                             }
+                        }
+                        break;
+                    case 'private-invite':
+                        const { vaultId, vaultName, encryptedSecret } = msg.payload;
+                        // Decrypt the shared secret sent by the inviter.
+                        const shared_secret = await cryptoLogic.decapsulate(utils.base64ToUint8Array(encryptedSecret), this.state.identity.kyber_sk);
+                        // Add the new private vault to our state.
+                        this.state.vaults[vaultId] = {
+                            id: vaultId,
+                            name: vaultName,
+                            type: 'private',
+                            members: {
+                                [this.state.identity.publicIdString]: this.state.identity.publicId,
+                                [msg.from]: JSON.parse(msg.from)
+                            },
+                            shared_secret,
+                            aesKey: await cryptoLogic.getAesGcmKey(shared_secret),
+                            messages: [],
+                        };
+                        ui.renderVaultList(this.state);
+                        utils.showNotification(`You have a new DM from ${vaultName.replace('DM with ', '')}`);
+                        break;
+                    // --- WebRTC Signaling Cases ---
+                    case 'offer': // An incoming call offer.
+                        this.state.p2p.incomingCallFrom = msg.from;
+                        this.state.p2p.callState = 'receiving';
+                        this.handleOffer(msg.sdp, msg.from);
+                        break;
+                    case 'answer': // The peer has answered our call.
+                        this.handleAnswer(msg.sdp);
+                        break;
+                    case 'ice-candidate': // A network path suggestion from the peer.
+                        this.handleIceCandidate(msg.candidate);
+                        break;
+                    case 'hangup': // The peer has ended the call.
+                        this.handleHangUp();
+                        break;
+                }
+            },
+            
+            // Creates and configures the main RTCPeerConnection object.
+            async createPeerConnection() {
+                // Note: WebRTC has built-in, mandatory encryption (DTLS-SRTP).
+                // The AES logic in this app is for text messages, not the call stream.
+                this.state.p2p.peerConnection = new RTCPeerConnection({
+                    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] // Using a public STUN server.
+                });
+
+                // This event fires when the browser finds a network path (ICE candidate).
+                // We must send this candidate to the other peer via the signaling server.
+                this.state.p2p.peerConnection.onicecandidate = event => {
+                    if (event.candidate) {
+                        this.sendSignalingMessage({
+                            type: 'ice-candidate',
+                            to: this.getPeerId(),
+                            candidate: event.candidate
+                        });
+                    }
+                };
+
+                // This event fires when the remote peer's audio/video stream arrives.
+                this.state.p2p.peerConnection.ontrack = event => {
+                    const remoteVideo = document.getElementById('remote-video');
+                    if (remoteVideo) {
+                        remoteVideo.srcObject = event.streams[0];
+                    }
+                };
+
+                // Get the user's local camera and microphone.
+                this.state.p2p.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                // Add the local stream tracks to the peer connection to be sent to the peer.
+                this.state.p2p.localStream.getTracks().forEach(track => {
+                    this.state.p2p.peerConnection.addTrack(track, this.state.p2p.localStream);
+                });
+                
+                // Display the local video feed in the UI.
+                const localVideo = document.getElementById('local-video');
+                if (localVideo) localVideo.srcObject = this.state.p2p.localStream;
+            },
+            
+            // Helper to get the public ID of the other user in a private vault.
+            getPeerId() {
+                const vault = this.state.vaults[this.state.ui.activeVaultId];
+                if (!vault || vault.type !== 'private') return null;
+                return Object.keys(vault.members).find(id => id !== this.state.identity.publicIdString);
+            },
+
+            // Initiates a call to the peer in the current private vault.
+            async startCall() {
+                const peerId = this.getPeerId();
+                if (!peerId) return;
+
+                this.state.p2p.callState = 'calling';
+                ui.updateCallUI('calling');
+                await this.createPeerConnection();
+                
+                // Create an SDP offer, which describes our media capabilities.
+                const offer = await this.state.p2p.peerConnection.createOffer();
+                await this.state.p2p.peerConnection.setLocalDescription(offer);
+                
+                // Send the offer to the peer via the signaling server.
+                this.sendSignalingMessage({ type: 'offer', to: peerId, sdp: offer });
+            },
+
+            // Handles an incoming call offer from a peer.
+            async handleOffer(offerSdp, from) {
+                // Find the vault corresponding to the caller.
+                const vault = Object.values(this.state.vaults).find(v => v.type === 'private' && Object.keys(v.members).includes(from));
+                if (!vault) return;
+                
+                // Automatically switch to the caller's vault.
+                this.setActiveVault(vault.id);
+                this.state.p2p.callState = 'receiving';
+                ui.updateCallUI('receiving', true); // Show answer/hangup buttons.
+
+                await this.createPeerConnection();
+                // Set the received offer as the remote description.
+                await this.state.p2p.peerConnection.setRemoteDescription(new RTCSessionDescription(offerSdp));
+            },
+
+            // Answers an incoming call.
+            async answerCall() {
+                this.state.p2p.callState = 'active';
+                // Create an SDP answer.
+                const answer = await this.state.p2p.peerConnection.createAnswer();
+                await this.state.p2p.peerConnection.setLocalDescription(answer);
+
+                // Send the answer back to the original caller.
+                this.sendSignalingMessage({
+                    type: 'answer',
+                    to: this.state.p2p.incomingCallFrom,
+                    sdp: answer
+                });
+                
+                this.state.p2p.incomingCallFrom = null;
+                ui.updateCallUI('active');
+            },
+
+            // Handles the answer from the peer, completing the connection.
+            async handleAnswer(answerSdp) {
+                // Set the peer's answer as the remote description. The connection is now established.
+                await this.state.p2p.peerConnection.setRemoteDescription(new RTCSessionDescription(answerSdp));
+                this.state.p2p.callState = 'active';
+                ui.updateCallUI('active');
+            },
+
+            // Adds a received ICE candidate to the peer connection.
+            async handleIceCandidate(candidate) {
+                if (this.state.p2p.peerConnection && candidate) {
+                    await this.state.p2p.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+                }
+            },
+            
+            // Starts the hang-up process from our side.
+            hangUp() {
+                const peerId = this.state.p2p.incomingCallFrom || this.getPeerId();
+                if (peerId) {
+                    // Notify the other peer that we are hanging up.
+                    this.sendSignalingMessage({ type: 'hangup', to: peerId });
+                }
+                this.handleHangUp(); // Clean up our side immediately.
+            },
+            
+            // Cleans up all resources related to a call.
+            handleHangUp() {
+                // Close the peer connection.
+                if (this.state.p2p.peerConnection) {
+                    this.state.p2p.peerConnection.close();
+                    this.state.p2p.peerConnection = null;
+                }
+                // Stop and release camera/microphone tracks.
+                if (this.state.p2p.localStream) {
+                    this.state.p2p.localStream.getTracks().forEach(track => track.stop());
+                    this.state.p2p.localStream = null;
+                }
+                
+                // Clear video elements in the UI.
+                const localVideo = document.getElementById('local-video');
+                if(localVideo) localVideo.srcObject = null;
+                const remoteVideo = document.getElementById('remote-video');
+                if(remoteVideo) remoteVideo.srcObject = null;
+                
+                // Reset the call state machine.
+                this.state.p2p.callState = 'idle';
+                this.state.p2p.incomingCallFrom = null;
+                ui.updateCallUI('idle');
+            }
+        };
+
+        // Start the application once the DOM is fully loaded.
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    })();
+    </script>
+</body>
+</html>
